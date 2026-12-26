@@ -1,23 +1,37 @@
 # HostelHub HMS
 
-A tidy, role-based hostel operations portal for inventory, purchases, consumption, requisitions, vendors, reports, and audit trails.
+A role-based hostel operations portal for managing inventory, purchases, consumption, requisitions, vendors, reports, and audit trails.
 
-Built with **Google Apps Script, Google Sheets, HTML, CSS, and JavaScript**.
+[**Open the live app**](https://script.google.com/macros/s/AKfycbxM1J0EDN_363XVxKH0xJdOs5WOUqKFh5DisJ4b6ECv2zqqyoeNGXzoc68Z0CWsGA/exec)
 
-## Project Highlights
+![Illustrative HostelHub dashboard with inventory cards and stock charts](assets/hostelhub-dashboard.svg)
 
-- Inventory and low-stock monitoring
-- Purchase, vendor, and payment tracking
-- Consumption and requisition workflows
-- Role-based access and audit logs
-- CSV and PDF reports
+> **Visual preview:** This dashboard illustration is for presentation only; it does not show live application data.
 
-## Open the Project
+## What it helps you manage
 
-[Launch HostelHub HMS](https://script.google.com/macros/s/AKfycbxM1J0EDN_363XVxKH0xJdOs5WOUqKFh5DisJ4b6ECv2zqqyoeNGXzoc68Z0CWsGA/exec)
+- **Inventory:** monitor stock and spot low-stock items.
+- **Purchasing:** track vendors, purchases, and payments.
+- **Daily operations:** record consumption and manage requisitions.
+- **Accountability:** use role-based access and audit logs.
+- **Reporting:** export reports as CSV or PDF.
 
-## Hiring Me
+## Operations at a glance
 
-I am **Sanjay Bhargav** and I am ready to build useful, dependable software with a great team.
+```mermaid
+flowchart LR
+    V[ Vendors ] --> P[ Purchases ] --> I[ Inventory ]
+    I --> C[ Consumption ] --> R[ Reports ]
+    I --> Q[ Requisitions ] --> P
+    A[ Role-based access & audit trail ] -. tracks .-> P
+    A -. tracks .-> I
+    A -. tracks .-> C
+```
 
-**Recruiters and hiring managers:** [connect with me here](https://script.google.com/macros/s/AKfycbxM1J0EDN_363XVxKH0xJdOs5WOUqKFh5DisJ4b6ECv2zqqyoeNGXzoc68Z0CWsGA/exec) to start the conversation about a job opportunity.
+## Built with
+
+Google Apps Script, Google Sheets, HTML, CSS, and JavaScript.
+
+## About
+
+I'm **Sanjay Bhargav**, and I enjoy building useful, dependable software. [Connect with me](https://script.google.com/macros/s/AKfycbxM1J0EDN_363XVxKH0xJdOs5WOUqKFh5DisJ4b6ECv2zqqyoeNGXzoc68Z0CWsGA/exec) about a job opportunity.
