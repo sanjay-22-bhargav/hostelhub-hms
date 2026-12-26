@@ -1,0 +1,4319 @@
+<script>
+  'use strict';
+
+  const Portal = {
+    token: null,
+    state: null,
+    currentView: 'dashboard',
+    reportStart: '',
+    reportEnd: ''
+  };
+
+  const PAGE_META = {
+    dashboard: ['Dashboard', 'OVERVIEW'],
+    inventory: ['Inventory', 'STOCK CONTROL'],
+    purchases: ['Purchases & vendors', 'PROCUREMENT'],
+    consumption: ['Usage & leftovers', 'DAILY OPERATIONS'],
+    requisitions: ['Requisitions', 'APPROVAL WORKFLOW'],
+    reports: ['Reports', 'MANAGEMENT INSIGHTS'],
+    audit: ['Audit log', 'SECURITY & ACTIVITY']
+  };
+
+  document.addEventListener(
+    'DOMContentLoaded',
+    function () {
+      bindShellEvents();
+
+      document
+        .getElementById('pinInput')
+        .focus();
+    }
+  );
+
+  function bindShellEvents() {
+    document
+      .getElementById('loginForm')
+      .addEventListener(
+        'submit',
+        handleLogin
+      );
+
+    document
+      .getElementById('togglePin')
+      .addEventListener(
+        'click',
+        function () {
+          const input =
+            document.getElementById(
+              'pinInput'
+            );
+
+          const reveal =
+            input.type === 'password';
+
+          input.type =
+            reveal
+              ? 'text'
+              : 'password';
+
+          this.textContent =
+            reveal
+              ? 'Hide'
+              : 'Show';
+        }
+      );
+
+    document
+      .getElementById('logoutButton')
+      .addEventListener(
+        'click',
+        handleLogout
+      );
+
+    document
+      .getElementById('refreshButton')
+      .addEventListener(
+        'click',
+        refreshPortal
+      );
+
+    document
+      .getElementById('changePinButton')
+      .addEventListener(
+        'click',
+        openChangePin
+      );
+
+    document
+      .getElementById('menuButton')
+      .addEventListener(
+        'click',
+        toggleSidebar
+      );
+
+    document
+      .getElementById('sidebarBackdrop')
+      .addEventListener(
+        'click',
+        closeSidebar
+      );
+
+    document
+      .querySelectorAll(
+        '.nav-item[data-view]'
+      )
+      .forEach(function (button) {
+        button.addEventListener(
+          'click',
+          function () {
+            navigate(
+              this.dataset.view
+            );
+          }
+        );
+      });
+
+    document
+      .getElementById('modal')
+      .addEventListener(
+        'click',
+        function (event) {
+          if (event.target === this) {
+            closeModal();
+          }
+        }
+      );
+  }
+
+  async function handleLogin(event) {
+    event.preventDefault();
+
+    const error =
+      document.getElementById(
+        'loginError'
+      );
+
+    const button =
+      document.getElementById(
+        'loginButton'
+      );
+
+    const pin =
+      document
+        .getElementById('pinInput')
+        .value
+        .trim();
+
+    error.textContent = '';
+    button.disabled = true;
+
+    button
+      .querySelector('span')
+      .textContent =
+      'Signing in…';
+
+    try {
+      const result =
+        await gas(
+          'verifyPin',
+          pin
+        );
+
+      Portal.token =
+        result.token;
+
+      Portal.state =
+        result.data;
+
+      Portal.currentView =
+        'dashboard';
+
+      configureUserInterface();
+
+      document
+        .getElementById('loginView')
+        .classList
+        .add('hidden');
+
+      document
+        .getElementById('appView')
+        .classList
+        .remove('hidden');
+
+      renderCurrentView();
+
+    } catch (errorResult) {
+      error.textContent =
+        friendlyError(
+          errorResult
+        );
+
+    } finally {
+      button.disabled = false;
+
+      button
+        .querySelector('span')
+        .textContent =
+        'Open dashboard';
+    }
+  }
+
+  async function handleLogout() {
+    const token = Portal.token;
+
+    resetPortal();
+
+    if (token) {
+      try {
+        await gas(
+          'logout',
+          token
+        );
+      } catch (error) {
+        console.warn(error);
+      }
+    }
+  }
+
+  function resetPortal(message) {
+    Portal.token = null;
+    Portal.state = null;
+    Portal.currentView =
+      'dashboard';
+
+    closeModal();
+    closeSidebar();
+
+    document
+      .getElementById('appView')
+      .classList
+      .add('hidden');
+
+    document
+      .getElementById('loginView')
+      .classList
+      .remove('hidden');
+
+    document
+      .getElementById('pinInput')
+      .value = '';
+
+    document
+      .getElementById('loginError')
+      .textContent =
+      message || '';
+
+    setTimeout(function () {
+      document
+        .getElementById('pinInput')
+        .focus();
+    }, 50);
+  }
+
+  function configureUserInterface() {
+    const state = Portal.state;
+    const user = state.user;
+
+    const userInitials =
+      initials(user.name);
+
+    document
+      .getElementById('topAvatar')
+      .textContent =
+      userInitials;
+
+    document
+      .getElementById('topUserName')
+      .textContent =
+      user.name;
+
+    document
+      .getElementById('topUserRole')
+      .textContent =
+      user.role;
+
+    document
+      .getElementById('sidebarUser')
+      .innerHTML = `
+        <span class="avatar">
+          ${escapeHtml(userInitials)}
+        </span>
+
+        <span>
+          <b>${escapeHtml(user.name)}</b>
+          <small>${escapeHtml(user.role)}</small>
+        </span>
+      `;
+
+    const permissions =
+      state.permissions;
+
+    document
+      .querySelector(
+        '[data-view="purchases"]'
+      )
+      .classList
+      .toggle(
+        'hidden',
+        !permissions.purchases
+      );
+
+    document
+      .querySelector(
+        '[data-view="consumption"]'
+      )
+      .classList
+      .toggle(
+        'hidden',
+        !permissions.consumption
+      );
+
+    document
+      .querySelector(
+        '[data-view="audit"]'
+      )
+      .classList
+      .toggle(
+        'hidden',
+        !permissions.audit
+      );
+  }
+
+  function navigate(view) {
+    const button =
+      document.querySelector(
+        `[data-view="${view}"]`
+      );
+
+    if (
+      !button ||
+      button.classList.contains(
+        'hidden'
+      )
+    ) {
+      view = 'dashboard';
+    }
+
+    Portal.currentView = view;
+
+    document
+      .querySelectorAll(
+        '.nav-item[data-view]'
+      )
+      .forEach(function (navigation) {
+        navigation
+          .classList
+          .toggle(
+            'active',
+            navigation.dataset.view ===
+            view
+          );
+      });
+
+    const meta =
+      PAGE_META[view];
+
+    document
+      .getElementById('pageTitle')
+      .textContent =
+      meta[0];
+
+    document
+      .getElementById('pageEyebrow')
+      .textContent =
+      meta[1];
+
+    renderCurrentView();
+    closeSidebar();
+
+    document
+      .getElementById('content')
+      .focus();
+  }
+
+  function renderCurrentView() {
+    if (!Portal.state) return;
+
+    const renderers = {
+      dashboard:
+        renderDashboard,
+
+      inventory:
+        renderInventory,
+
+      purchases:
+        renderPurchases,
+
+      consumption:
+        renderConsumption,
+
+      requisitions:
+        renderRequisitions,
+
+      reports:
+        renderReports,
+
+      audit:
+        renderAudit
+    };
+
+    document
+      .getElementById('content')
+      .innerHTML =
+      renderers[
+        Portal.currentView
+      ]();
+  }
+
+  function renderDashboard() {
+    const state = Portal.state;
+    const kpi = state.kpis;
+
+    const lowStock =
+      state.inventory
+        .filter(isLowStock)
+        .sort(function (a, b) {
+          return (
+            stockRatio(a) -
+            stockRatio(b)
+          );
+        })
+        .slice(0, 6);
+
+    const recentPurchases =
+      state.purchases.slice(0, 5);
+
+    const canPurchase =
+      state.permissions.purchases;
+
+    const canConsume =
+      state.permissions.consumption;
+
+    const canRequest =
+      state.permissions
+        .canCreateRequisition;
+
+    return `
+      <section class="page-head">
+        <div>
+          <h2>
+            Good ${dayPeriod()},
+            ${escapeHtml(
+              state.user.name.split(' ')[0]
+            )}
+          </h2>
+
+          <p>
+            ${longDate()} · Here is your
+            hostel inventory snapshot.
+          </p>
+        </div>
+
+        <div class="action-row">
+          ${
+            canPurchase
+              ? `
+                <button
+                  class="button primary"
+                  onclick="openAddPurchase()"
+                >
+                  + Record purchase
+                </button>
+              `
+              : ''
+          }
+
+          ${
+            canConsume
+              ? `
+                <button
+                  class="button dark"
+                  onclick="openConsumption()"
+                >
+                  Log usage
+                </button>
+              `
+              : ''
+          }
+
+          ${
+            canRequest
+              ? `
+                <button
+                  class="button subtle"
+                  onclick="openRequisition()"
+                >
+                  New requisition
+                </button>
+              `
+              : ''
+          }
+        </div>
+      </section>
+
+      <section class="kpi-grid">
+        ${kpiCard(
+          'Inventory value',
+          money(kpi.inventoryValue),
+          `${kpi.totalItems} active items`,
+          '₹',
+          '#e6f6f3',
+          '#0a8f83'
+        )}
+
+        ${kpiCard(
+          'Low-stock items',
+          number(kpi.lowStockCount),
+          kpi.lowStockCount
+            ? 'Needs attention'
+            : 'All levels healthy',
+          '!',
+          '#fff0f1',
+          '#d13c4b'
+        )}
+
+        ${kpiCard(
+          'Purchases this month',
+          money(kpi.monthlyPurchases),
+          'Recorded procurement',
+          '↗',
+          '#edf3ff',
+          '#3568d4'
+        )}
+
+        ${kpiCard(
+          'Vendor outstanding',
+          money(kpi.outstandingVendor),
+          'Current unpaid balance',
+          '₹',
+          '#fff5df',
+          '#d97706'
+        )}
+      </section>
+
+      <section class="layout-grid">
+        <article class="panel panel-flush">
+          <div class="panel-header">
+            <div>
+              <h3>
+                Stock requiring attention
+              </h3>
+
+              <p>
+                Items at or below their
+                minimum level
+              </p>
+            </div>
+
+            <button
+              class="button subtle small"
+              onclick="navigate('inventory')"
+            >
+              View inventory
+            </button>
+          </div>
+
+          ${
+            lowStock.length
+              ? `
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Available</th>
+                        <th>Minimum</th>
+                        <th>Level</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      ${lowStock
+                        .map(lowStockRow)
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `
+              : emptyState(
+                  '✓',
+                  'Stock levels look healthy',
+                  'No items are currently below their minimum level.'
+                )
+          }
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Spend by category</h3>
+              <p>All recorded purchases</p>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            ${barChart(
+              state.categorySpend.slice(
+                0,
+                6
+              )
+            )}
+          </div>
+        </article>
+      </section>
+
+      <section class="layout-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Recent purchases</h3>
+              <p>
+                Latest procurement entries
+              </p>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            ${recentPurchaseList(
+              recentPurchases
+            )}
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Operations pulse</h3>
+              <p>
+                Current workflow totals
+              </p>
+            </div>
+          </div>
+
+          <div class="panel-body activity-list">
+            ${pulseRow(
+              '✓',
+              'Open requisitions',
+              `${kpi.pendingRequisitions} awaiting completion`
+            )}
+
+            ${pulseRow(
+              '◔',
+              'Consumption today',
+              `${number(
+                kpi.todayConsumption
+              )} total units logged`
+            )}
+
+            ${pulseRow(
+              '○',
+              'Leftovers this month',
+              `${number(
+                kpi.monthlyLeftovers
+              )} total units recorded`
+            )}
+          </div>
+        </article>
+      </section>
+    `;
+  }
+
+  function renderInventory() {
+    const state = Portal.state;
+
+    return `
+      <section class="page-head">
+        <div>
+          <h2>Store room inventory</h2>
+
+          <p>
+            Live quantities, minimum levels,
+            prices and preferred vendors.
+          </p>
+        </div>
+
+        <div class="action-row">
+          ${
+            state.permissions.canAddItem
+              ? `
+                <button
+                  class="button primary"
+                  onclick="openAddItem()"
+                >
+                  + Add new item
+                </button>
+              `
+              : ''
+          }
+
+          ${
+            state.permissions
+              .canCreateRequisition
+              ? `
+                <button
+                  class="button subtle"
+                  onclick="openRequisition()"
+                >
+                  Create requisition
+                </button>
+              `
+              : ''
+          }
+        </div>
+      </section>
+
+      <article class="panel panel-flush">
+        <div class="panel-header">
+          <div>
+            <h3>All inventory items</h3>
+
+            <p>
+              ${state.inventory.length}
+              items ·
+              ${state.kpis.lowStockCount}
+              need attention
+            </p>
+          </div>
+
+          <div class="table-tools">
+            <div class="search-box">
+              <input
+                type="search"
+                placeholder="Search item, category or vendor"
+                oninput="filterVisibleTable(this.value)"
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="filterTable">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Category</th>
+                <th>Available</th>
+                <th>Minimum</th>
+                <th>Unit price</th>
+                <th>Stock level</th>
+                <th>Vendor</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${
+                state.inventory.length
+                  ? state.inventory
+                      .map(inventoryRow)
+                      .join('')
+                  : `
+                    <tr>
+                      <td colspan="7">
+                        ${emptyState(
+                          '□',
+                          'No inventory items yet',
+                          'Add the first item to begin tracking stock.'
+                        )}
+                      </td>
+                    </tr>
+                  `
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderPurchases() {
+    const state = Portal.state;
+
+    return `
+      <section class="page-head">
+        <div>
+          <h2>
+            Purchases and vendor accounts
+          </h2>
+
+          <p>
+            Record incoming stock, upload
+            bills and manage vendor balances.
+          </p>
+        </div>
+
+        <div class="action-row">
+          <button
+            class="button primary"
+            onclick="openAddPurchase()"
+          >
+            + Record purchase
+          </button>
+
+          <button
+            class="button dark"
+            onclick="openVendorPayment()"
+          >
+            Pay vendor
+          </button>
+        </div>
+      </section>
+
+      <section class="kpi-grid">
+        ${kpiCard(
+          'This month',
+          money(
+            state.kpis.monthlyPurchases
+          ),
+          'Purchase value',
+          '₹',
+          '#edf3ff',
+          '#3568d4'
+        )}
+
+        ${kpiCard(
+          'Outstanding',
+          money(
+            state.kpis.outstandingVendor
+          ),
+          'Across all vendors',
+          '!',
+          '#fff5df',
+          '#d97706'
+        )}
+
+        ${kpiCard(
+          'Vendors',
+          number(
+            state.vendorLedger.length
+          ),
+          'Active accounts',
+          'V',
+          '#e6f6f3',
+          '#0a8f83'
+        )}
+
+        ${kpiCard(
+          'Purchase entries',
+          number(
+            state.purchases.length
+          ),
+          'All-time records',
+          '#',
+          '#f1f3f6',
+          '#576174'
+        )}
+      </section>
+
+      <section class="layout-grid">
+        <article class="panel panel-flush">
+          <div class="panel-header">
+            <div>
+              <h3>Purchase register</h3>
+
+              <p>
+                Latest entries appear first
+              </p>
+            </div>
+
+            <div class="search-box">
+              <input
+                type="search"
+                placeholder="Search purchases"
+                oninput="filterVisibleTable(this.value)"
+              >
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="filterTable">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Item</th>
+                  <th>Vendor</th>
+                  <th>Quantity</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Invoice</th>
+                  <th>Bill</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${
+                  state.purchases.length
+                    ? state.purchases
+                        .map(purchaseRow)
+                        .join('')
+                    : `
+                      <tr>
+                        <td colspan="8">
+                          ${emptyState(
+                            '↗',
+                            'No purchases recorded',
+                            'Record a purchase and upload its bill.'
+                          )}
+                        </td>
+                      </tr>
+                    `
+                }
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel panel-flush">
+          <div class="panel-header">
+            <div>
+              <h3>Vendor balances</h3>
+              <p>
+                Purchases less payments
+              </p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vendor</th>
+                  <th>Purchased</th>
+                  <th>Paid</th>
+                  <th>Due</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${
+                  state.vendorLedger.length
+                    ? state.vendorLedger
+                        .map(vendorRow)
+                        .join('')
+                    : `
+                      <tr>
+                        <td colspan="4">
+                          ${emptyState(
+                            '₹',
+                            'No vendor accounts',
+                            'Vendor balances appear after purchases are recorded.'
+                          )}
+                        </td>
+                      </tr>
+                    `
+                }
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    `;
+  }
+
+  function renderConsumption() {
+    const state = Portal.state;
+
+    return `
+      <section class="page-head">
+        <div>
+          <h2>
+            Daily usage and leftovers
+          </h2>
+
+          <p>
+            Issue ingredients and track food
+            remaining after service.
+          </p>
+        </div>
+
+        <div class="action-row">
+          <button
+            class="button primary"
+            onclick="openConsumption()"
+          >
+            + Log consumption
+          </button>
+
+          <button
+            class="button dark"
+            onclick="openLeftover()"
+          >
+            Log leftover
+          </button>
+        </div>
+      </section>
+
+      <section class="layout-grid">
+        <article class="panel panel-flush">
+          <div class="panel-header">
+            <div>
+              <h3>Consumption register</h3>
+              <p>
+                Entries reduce inventory
+              </p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Item</th>
+                  <th>Quantity</th>
+                  <th>Meal</th>
+                  <th>People</th>
+                  <th>Recorded by</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${
+                  state.consumption.length
+                    ? state.consumption
+                        .map(consumptionRow)
+                        .join('')
+                    : `
+                      <tr>
+                        <td colspan="6">
+                          ${emptyState(
+                            '◔',
+                            'No usage recorded',
+                            'Log ingredients issued to the kitchen.'
+                          )}
+                        </td>
+                      </tr>
+                    `
+                }
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel panel-flush">
+          <div class="panel-header">
+            <div>
+              <h3>Leftover register</h3>
+              <p>
+                Stored, reused, donated
+                or discarded
+              </p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Meal / item</th>
+                  <th>Quantity</th>
+                  <th>Disposition</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${
+                  state.leftovers.length
+                    ? state.leftovers
+                        .map(leftoverRow)
+                        .join('')
+                    : `
+                      <tr>
+                        <td colspan="4">
+                          ${emptyState(
+                            '○',
+                            'No leftovers recorded',
+                            'Log leftovers after meal service.'
+                          )}
+                        </td>
+                      </tr>
+                    `
+                }
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    `;
+  }
+
+  function renderRequisitions() {
+    const state = Portal.state;
+
+    const openCount =
+      state.requisitions.filter(
+        function (row) {
+          return [
+            'Pending',
+            'Approved',
+            'Ordered'
+          ].includes(
+            String(row.Status)
+          );
+        }
+      ).length;
+
+    return `
+      <section class="page-head">
+        <div>
+          <h2>Stock requisitions</h2>
+
+          <p>
+            ${openCount}
+            request${
+              openCount === 1
+                ? ''
+                : 's'
+            }
+            currently open.
+          </p>
+        </div>
+
+        <div class="action-row">
+          ${
+            state.permissions
+              .canCreateRequisition
+              ? `
+                <button
+                  class="button primary"
+                  onclick="openRequisition()"
+                >
+                  + New requisition
+                </button>
+              `
+              : ''
+          }
+        </div>
+      </section>
+
+      <article class="panel panel-flush">
+        <div class="panel-header">
+          <div>
+            <h3>Requisition workflow</h3>
+            <p>
+              Pending → Approved →
+              Ordered → Received
+            </p>
+          </div>
+
+          <div class="search-box">
+            <input
+              type="search"
+              placeholder="Search requisitions"
+              oninput="filterVisibleTable(this.value)"
+            >
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="filterTable">
+            <thead>
+              <tr>
+                <th>Request</th>
+                <th>Date</th>
+                <th>Item</th>
+                <th>Quantity</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Requested by</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${
+                state.requisitions.length
+                  ? state.requisitions
+                      .map(requisitionRow)
+                      .join('')
+                  : `
+                    <tr>
+                      <td colspan="8">
+                        ${emptyState(
+                          '✓',
+                          'No requisitions yet',
+                          'Create a request when stock needs to be purchased.'
+                        )}
+                      </td>
+                    </tr>
+                  `
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderReports() {
+    if (
+      !Portal.reportStart ||
+      !Portal.reportEnd
+    ) {
+      setDefaultReportDates();
+    }
+
+    const report =
+      calculateReport(
+        Portal.reportStart,
+        Portal.reportEnd
+      );
+
+    return `
+      <section class="page-head">
+        <div>
+          <h2>Management reports</h2>
+
+          <p>
+            Filter records and export
+            them as a CSV file.
+          </p>
+        </div>
+      </section>
+
+      <section class="report-toolbar">
+        <div>
+          <label for="reportStart">
+            From date
+          </label>
+
+          <input
+            id="reportStart"
+            class="filter-control"
+            type="date"
+            value="${Portal.reportStart}"
+          >
+        </div>
+
+        <div>
+          <label for="reportEnd">
+            To date
+          </label>
+
+          <input
+            id="reportEnd"
+            class="filter-control"
+            type="date"
+            value="${Portal.reportEnd}"
+          >
+        </div>
+
+        <button
+          class="button primary"
+          onclick="applyReportRange()"
+        >
+          Apply dates
+        </button>
+
+        <button
+          class="button subtle"
+          onclick="exportReportCsv()"
+        >
+          ↓ Export CSV
+        </button>
+      </section>
+
+      <section class="report-summary">
+        ${miniStat(
+          'Purchase spend',
+          money(report.purchaseSpend)
+        )}
+
+        ${miniStat(
+          'Vendor payments',
+          money(report.vendorPayments)
+        )}
+
+        ${miniStat(
+          'Consumption entries',
+          number(
+            report.consumption.length
+          )
+        )}
+
+        ${miniStat(
+          'Leftover entries',
+          number(
+            report.leftovers.length
+          )
+        )}
+      </section>
+
+      <section class="layout-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>
+                Purchase spend by category
+              </h3>
+
+              <p>
+                ${shortDate(
+                  Portal.reportStart
+                )}
+                –
+                ${shortDate(
+                  Portal.reportEnd
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            ${barChart(
+              report.categorySpend
+            )}
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Report summary</h3>
+              <p>Selected period</p>
+            </div>
+          </div>
+
+          <div class="panel-body activity-list">
+            ${pulseRow(
+              '↗',
+              'Purchase transactions',
+              `${report.purchases.length} entries`
+            )}
+
+            ${pulseRow(
+              '₹',
+              'Payments recorded',
+              `${report.payments.length} entries`
+            )}
+
+            ${pulseRow(
+              '◔',
+              'Ingredient issues',
+              `${report.consumption.length} entries`
+            )}
+
+            ${pulseRow(
+              '○',
+              'Leftover records',
+              `${report.leftovers.length} entries`
+            )}
+          </div>
+        </article>
+      </section>
+
+      <article class="panel panel-flush">
+        <div class="panel-header">
+          <div>
+            <h3>
+              Purchases in selected period
+            </h3>
+
+            <p>
+              Detailed procurement records
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Item</th>
+                <th>Vendor</th>
+                <th>Quantity</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Bill</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${
+                report.purchases.length
+                  ? report.purchases
+                      .map(
+                        purchaseRowCompact
+                      )
+                      .join('')
+                  : `
+                    <tr>
+                      <td colspan="7">
+                        ${emptyState(
+                          '▥',
+                          'No purchases in this period',
+                          'Choose a wider date range.'
+                        )}
+                      </td>
+                    </tr>
+                  `
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderAudit() {
+    const logs =
+      Portal.state.auditLogs;
+
+    return `
+      <section class="page-head">
+        <div>
+          <h2>Audit activity</h2>
+
+          <p>
+            Latest authentication and
+            data-change events.
+          </p>
+        </div>
+      </section>
+
+      <article class="panel panel-flush">
+        <div class="panel-header">
+          <div>
+            <h3>System audit trail</h3>
+
+            <p>
+              Available only to the
+              hostel owner/admin
+            </p>
+          </div>
+
+          <div class="search-box">
+            <input
+              type="search"
+              placeholder="Search activity"
+              oninput="filterVisibleTable(this.value)"
+            >
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="filterTable">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Reference</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${
+                logs.length
+                  ? logs
+                      .map(auditRow)
+                      .join('')
+                  : `
+                    <tr>
+                      <td colspan="6">
+                        ${emptyState(
+                          '◎',
+                          'No audit events yet',
+                          'Account and data activity will appear here.'
+                        )}
+                      </td>
+                    </tr>
+                  `
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    `;
+  }
+
+  function inventoryRow(item) {
+    const low =
+      isLowStock(item);
+
+    const ratio =
+      Math.min(
+        100,
+        Math.round(
+          stockRatio(item) * 100
+        )
+      );
+
+    return `
+      <tr data-filter="${filterText(item)}">
+        <td>
+          <div class="table-title">
+            <span class="item-monogram">
+              ${escapeHtml(
+                initials(item.ItemName)
+              )}
+            </span>
+
+            <div>
+              <strong>
+                ${escapeHtml(item.ItemName)}
+              </strong>
+
+              <br>
+
+              <small>
+                ${escapeHtml(item.ItemID)}
+              </small>
+            </div>
+          </div>
+        </td>
+
+        <td>
+          ${escapeHtml(item.Category)}
+        </td>
+
+        <td>
+          <strong>
+            ${number(item.Quantity)}
+          </strong>
+          ${escapeHtml(item.Unit)}
+        </td>
+
+        <td>
+          ${number(item.MinimumStock)}
+          ${escapeHtml(item.Unit)}
+        </td>
+
+        <td>
+          ${money(item.UnitPrice)}
+        </td>
+
+        <td>
+          <span class="badge ${
+            low ? 'low' : 'good'
+          }">
+            ${
+              low
+                ? 'Low stock'
+                : 'Healthy'
+            }
+          </span>
+
+          <div class="stock-meter ${
+            low ? 'low' : ''
+          }">
+            <span
+              style="width:${ratio}%"
+            ></span>
+          </div>
+        </td>
+
+        <td>
+          ${escapeHtml(
+            item.PreferredVendor ||
+            '—'
+          )}
+        </td>
+      </tr>
+    `;
+  }
+
+  function lowStockRow(item) {
+    const percentage =
+      Math.min(
+        100,
+        Math.round(
+          stockRatio(item) * 100
+        )
+      );
+
+    return `
+      <tr>
+        <td>
+          <div class="table-title">
+            <span class="item-monogram">
+              ${escapeHtml(
+                initials(item.ItemName)
+              )}
+            </span>
+
+            <strong>
+              ${escapeHtml(item.ItemName)}
+            </strong>
+          </div>
+        </td>
+
+        <td>
+          <strong class="text-danger">
+            ${number(item.Quantity)}
+          </strong>
+          ${escapeHtml(item.Unit)}
+        </td>
+
+        <td>
+          ${number(item.MinimumStock)}
+          ${escapeHtml(item.Unit)}
+        </td>
+
+        <td>
+          <div class="stock-meter low">
+            <span
+              style="width:${percentage}%"
+            ></span>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function purchaseRow(row) {
+    return `
+      <tr data-filter="${filterText(row)}">
+        <td>${shortDate(row.Date)}</td>
+
+        <td>
+          <strong>
+            ${escapeHtml(row.ItemName)}
+          </strong>
+        </td>
+
+        <td>
+          ${escapeHtml(row.Vendor)}
+        </td>
+
+        <td>
+          ${number(row.Quantity)}
+          ${escapeHtml(row.Unit)}
+        </td>
+
+        <td>
+          <strong>
+            ${money(row.TotalCost)}
+          </strong>
+        </td>
+
+        <td>
+          ${statusBadge(
+            row.PaymentStatus
+          )}
+        </td>
+
+        <td>
+          ${escapeHtml(
+            row.InvoiceNo || '—'
+          )}
+        </td>
+
+        <td>
+          ${billLink(row)}
+        </td>
+      </tr>
+    `;
+  }
+
+  function purchaseRowCompact(row) {
+    return `
+      <tr>
+        <td>${shortDate(row.Date)}</td>
+
+        <td>
+          <strong>
+            ${escapeHtml(row.ItemName)}
+          </strong>
+        </td>
+
+        <td>
+          ${escapeHtml(row.Vendor)}
+        </td>
+
+        <td>
+          ${number(row.Quantity)}
+          ${escapeHtml(row.Unit)}
+        </td>
+
+        <td>
+          <strong>
+            ${money(row.TotalCost)}
+          </strong>
+        </td>
+
+        <td>
+          ${statusBadge(
+            row.PaymentStatus
+          )}
+        </td>
+
+        <td>
+          ${billLink(row)}
+        </td>
+      </tr>
+    `;
+  }
+
+  function billLink(row) {
+    if (!row.BillPhotoURL) {
+      return '—';
+    }
+
+    return `
+      <a
+        class="bill-link"
+        href="${escapeHtml(
+          row.BillPhotoURL
+        )}"
+        target="_blank"
+        rel="noopener"
+      >
+        View ·
+        ${number(
+          row.BillFileSizeKB
+        )} KB
+      </a>
+    `;
+  }
+
+  function vendorRow(row) {
+    return `
+      <tr>
+        <td>
+          <strong>
+            ${escapeHtml(row.vendor)}
+          </strong>
+        </td>
+
+        <td>
+          ${money(row.purchases)}
+        </td>
+
+        <td class="text-success">
+          ${money(row.paid)}
+        </td>
+
+        <td class="${
+          row.balance > 0
+            ? 'text-danger'
+            : 'text-success'
+        }">
+          <strong>
+            ${money(row.balance)}
+          </strong>
+        </td>
+      </tr>
+    `;
+  }
+
+  function consumptionRow(row) {
+    return `
+      <tr>
+        <td>${shortDate(row.Date)}</td>
+
+        <td>
+          <strong>
+            ${escapeHtml(row.ItemName)}
+          </strong>
+        </td>
+
+        <td>
+          ${number(row.Quantity)}
+          ${escapeHtml(row.Unit)}
+        </td>
+
+        <td>
+          ${escapeHtml(row.Meal)}
+        </td>
+
+        <td>
+          ${number(row.PeopleServed)}
+        </td>
+
+        <td>
+          ${escapeHtml(row.CreatedBy)}
+        </td>
+      </tr>
+    `;
+  }
+
+  function leftoverRow(row) {
+    return `
+      <tr>
+        <td>${shortDate(row.Date)}</td>
+
+        <td>
+          <strong>
+            ${escapeHtml(row.MealOrItem)}
+          </strong>
+        </td>
+
+        <td>
+          ${number(row.Quantity)}
+          ${escapeHtml(row.Unit)}
+        </td>
+
+        <td>
+          ${statusBadge(
+            row.Disposition
+          )}
+        </td>
+      </tr>
+    `;
+  }
+
+  function requisitionRow(row) {
+    const canUpdate =
+      Portal.state.permissions
+        .canUpdateRequisition &&
+      ![
+        'Received',
+        'Rejected'
+      ].includes(
+        String(row.Status)
+      );
+
+    const action =
+      canUpdate
+        ? `
+          <button
+            class="button subtle small"
+            onclick='openRequisitionStatus(
+              ${JSON.stringify(
+                String(
+                  row.RequisitionID
+                )
+              )}
+            )'
+          >
+            Update
+          </button>
+        `
+        : '—';
+
+    return `
+      <tr data-filter="${filterText(row)}">
+        <td>
+          <strong>
+            ${escapeHtml(
+              row.RequisitionID
+            )}
+          </strong>
+        </td>
+
+        <td>${shortDate(row.Date)}</td>
+
+        <td>
+          ${escapeHtml(row.ItemName)}
+        </td>
+
+        <td>
+          ${number(
+            row.RequestedQuantity
+          )}
+          ${escapeHtml(row.Unit)}
+        </td>
+
+        <td>
+          ${statusBadge(row.Priority)}
+        </td>
+
+        <td>
+          ${statusBadge(row.Status)}
+        </td>
+
+        <td>
+          ${escapeHtml(
+            row.RequestedBy
+          )}
+        </td>
+
+        <td>${action}</td>
+      </tr>
+    `;
+  }
+
+  function auditRow(row) {
+    return `
+      <tr data-filter="${filterText(row)}">
+        <td>
+          ${dateTime(row.Timestamp)}
+        </td>
+
+        <td>
+          <strong>
+            ${escapeHtml(
+              row.UserName || 'System'
+            )}
+          </strong>
+        </td>
+
+        <td>
+          ${statusBadge(row.Action)}
+        </td>
+
+        <td>
+          ${escapeHtml(row.Entity)}
+        </td>
+
+        <td>
+          ${escapeHtml(
+            row.EntityID || '—'
+          )}
+        </td>
+
+        <td>
+          ${escapeHtml(
+            row.Details || '—'
+          )}
+        </td>
+      </tr>
+    `;
+  }
+
+  function kpiCard(
+    label,
+    value,
+    caption,
+    icon,
+    soft,
+    color
+  ) {
+    return `
+      <article
+        class="kpi-card"
+        style="
+          --kpi-soft:${soft};
+          --kpi-color:${color};
+          --kpi-glow:${soft};
+        "
+      >
+        <div class="kpi-top">
+          <span>${label}</span>
+
+          <span class="kpi-icon">
+            ${icon}
+          </span>
+        </div>
+
+        <div class="kpi-value">
+          ${value}
+        </div>
+
+        <p class="kpi-caption">
+          ${caption}
+        </p>
+      </article>
+    `;
+  }
+
+  function miniStat(label, value) {
+    return `
+      <article class="mini-stat">
+        <span>${label}</span>
+        <strong>${value}</strong>
+      </article>
+    `;
+  }
+
+  function pulseRow(
+    icon,
+    title,
+    text
+  ) {
+    return `
+      <div class="activity-row">
+        <span class="activity-icon">
+          ${icon}
+        </span>
+
+        <span class="activity-copy">
+          <strong>${title}</strong>
+          <small>${text}</small>
+        </span>
+      </div>
+    `;
+  }
+
+  function recentPurchaseList(rows) {
+    if (!rows.length) {
+      return emptyState(
+        '↗',
+        'No purchase activity',
+        'Recent purchases will appear here.'
+      );
+    }
+
+    return `
+      <div class="activity-list">
+        ${rows
+          .map(function (row) {
+            return `
+              <div class="activity-row">
+                <span class="activity-icon">
+                  ↗
+                </span>
+
+                <span class="activity-copy">
+                  <strong>
+                    ${escapeHtml(
+                      row.ItemName
+                    )}
+                  </strong>
+
+                  <small>
+                    ${shortDate(row.Date)}
+                    ·
+                    ${escapeHtml(
+                      row.Vendor
+                    )}
+                  </small>
+                </span>
+
+                <span class="activity-amount">
+                  ${money(row.TotalCost)}
+                </span>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  function barChart(rows) {
+    if (!rows || !rows.length) {
+      return emptyState(
+        '▥',
+        'Not enough data',
+        'Record purchases to see category spending.'
+      );
+    }
+
+    const maximum =
+      Math.max.apply(
+        null,
+        rows.map(function (row) {
+          return Number(
+            row.amount || 0
+          );
+        })
+      ) || 1;
+
+    return `
+      <div class="bar-chart">
+        ${rows
+          .map(function (row) {
+            const width =
+              Math.max(
+                2,
+                Math.round(
+                  Number(
+                    row.amount || 0
+                  ) /
+                  maximum *
+                  100
+                )
+              );
+
+            return `
+              <div class="bar-row">
+                <span class="bar-label">
+                  ${escapeHtml(
+                    row.category
+                  )}
+                </span>
+
+                <span class="bar-track">
+                  <span
+                    class="bar-fill"
+                    style="width:${width}%"
+                  ></span>
+                </span>
+
+                <span class="bar-value">
+                  ${money(row.amount)}
+                </span>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  function emptyState(
+    icon,
+    title,
+    copy
+  ) {
+    return `
+      <div class="empty-state">
+        <span class="empty-icon">
+          ${icon}
+        </span>
+
+        <h3>${title}</h3>
+        <p>${copy}</p>
+      </div>
+    `;
+  }
+
+  function statusBadge(status) {
+    const text =
+      String(status || 'Unknown');
+
+    return `
+      <span class="badge ${slug(text)}">
+        ${escapeHtml(text)}
+      </span>
+    `;
+  }
+
+  function openAddItem() {
+    openModal(
+      'Add inventory item',
+      'STOCK MASTER',
+      `
+        <form
+          id="addItemForm"
+          class="form-grid"
+        >
+          ${field(
+            'Item name',
+            'itemName',
+            'text',
+            'Example: Basmati Rice',
+            true
+          )}
+
+          ${field(
+            'Category',
+            'category',
+            'text',
+            'Example: Grains',
+            true
+          )}
+
+          ${field(
+            'Unit',
+            'unit',
+            'select',
+            '',
+            true,
+            [
+              'kg',
+              'litre',
+              'packet',
+              'piece',
+              'box',
+              'bag'
+            ]
+          )}
+
+          ${field(
+            'Opening quantity',
+            'quantity',
+            'number',
+            '0',
+            true,
+            null,
+            '0',
+            '0.001'
+          )}
+
+          ${field(
+            'Minimum stock',
+            'minimumStock',
+            'number',
+            '0',
+            true,
+            null,
+            '0',
+            '0.001'
+          )}
+
+          ${field(
+            'Unit price (₹)',
+            'unitPrice',
+            'number',
+            '0',
+            true,
+            null,
+            '0',
+            '0.01'
+          )}
+
+          ${field(
+            'Preferred vendor',
+            'preferredVendor',
+            'text',
+            'Optional vendor name',
+            false
+          )}
+
+          <div class="form-banner">
+            Low-stock alerts appear when
+            available quantity reaches the
+            minimum level.
+          </div>
+
+          ${formActions('Add item')}
+        </form>
+      `
+    );
+
+    bindModalForm(
+      'addItemForm',
+      'ADD_ITEM'
+    );
+  }
+
+  function openAddPurchase() {
+    if (
+      !Portal.state.inventory.length
+    ) {
+      toast(
+        'Add an inventory item before recording a purchase.',
+        'error'
+      );
+
+      return;
+    }
+
+    openModal(
+      'Record a purchase',
+      'PROCUREMENT',
+      `
+        <form
+          id="purchaseForm"
+          class="form-grid"
+        >
+          ${field(
+            'Purchase date',
+            'date',
+            'date',
+            today(),
+            true
+          )}
+
+          ${field(
+            'Inventory item',
+            'itemId',
+            'select',
+            '',
+            true,
+            itemOptions()
+          )}
+
+          ${field(
+            'Vendor',
+            'vendor',
+            'text',
+            'Vendor or shop name',
+            true
+          )}
+
+          ${field(
+            'Invoice number',
+            'invoiceNo',
+            'text',
+            'Optional reference',
+            false
+          )}
+
+          ${field(
+            'Quantity',
+            'quantity',
+            'number',
+            '0',
+            true,
+            null,
+            '0.001',
+            '0.001'
+          )}
+
+          ${field(
+            'Unit cost (₹)',
+            'unitCost',
+            'number',
+            '0',
+            true,
+            null,
+            '0',
+            '0.01'
+          )}
+
+          ${field(
+            'Payment status',
+            'paymentStatus',
+            'select',
+            '',
+            true,
+            [
+              'Credit',
+              'Paid'
+            ]
+          )}
+
+          <div class="form-group full">
+            <label for="billPhoto">
+              Purchase bill photo *
+            </label>
+
+            <div class="file-drop">
+              <input
+                id="billPhoto"
+                name="billPhoto"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                required
+              >
+
+              <span class="file-icon">
+                ▧
+              </span>
+
+              <div>
+                <b>Select bill photo</b>
+
+                <small>
+                  JPG, PNG or WebP ·
+                  automatically compressed
+                  to 20 KB or less
+                </small>
+              </div>
+            </div>
+
+            <p
+              id="billFileStatus"
+              class="file-status"
+            >
+              No bill selected.
+            </p>
+          </div>
+
+          <div class="form-banner">
+            The photo is compressed to JPEG
+            at 20 KB or less, saved in Google
+            Drive, and its link is written to
+            the Purchases sheet.
+          </div>
+
+          ${formActions('Save purchase')}
+        </form>
+      `
+    );
+
+    bindPurchaseForm();
+  }
+
+  function bindPurchaseForm() {
+    const form =
+      document.getElementById(
+        'purchaseForm'
+      );
+
+    const input =
+      document.getElementById(
+        'billPhoto'
+      );
+
+    const status =
+      document.getElementById(
+        'billFileStatus'
+      );
+
+    input.addEventListener(
+      'change',
+      function () {
+        const file =
+          input.files &&
+          input.files[0];
+
+        status.textContent =
+          file
+            ? (
+                file.name +
+                ' · ' +
+                number(
+                  file.size / 1024
+                ) +
+                ' KB before compression'
+              )
+            : 'No bill selected.';
+      }
+    );
+
+    form.addEventListener(
+      'submit',
+      async function (event) {
+        event.preventDefault();
+
+        const file =
+          input.files &&
+          input.files[0];
+
+        if (!file) {
+          toast(
+            'Select a purchase bill photo.',
+            'error'
+          );
+
+          return;
+        }
+
+        showLoading(
+          true,
+          'Compressing bill below 20 KB…'
+        );
+
+        try {
+          const compressed =
+            await compressBillImage(
+              file,
+              20 * 1024
+            );
+
+          status.textContent =
+            compressed.name +
+            ' · ' +
+            number(
+              compressed.sizeBytes /
+              1024
+            ) +
+            ' KB compressed';
+
+          const formData =
+            new FormData(form);
+
+          const payload = {};
+
+          formData.forEach(
+            function (value, key) {
+              if (
+                key !== 'billPhoto'
+              ) {
+                payload[key] = value;
+              }
+            }
+          );
+
+          payload.billPhoto =
+            compressed;
+
+          await apiAction(
+            'ADD_PURCHASE',
+            payload
+          );
+
+        } catch (error) {
+          toast(
+            friendlyError(error),
+            'error'
+          );
+
+        } finally {
+          showLoading(false);
+        }
+      }
+    );
+  }
+
+  async function compressBillImage(
+    file,
+    maxBytes
+  ) {
+    if (
+      !/^image\/(jpeg|png|webp)$/i
+        .test(file.type)
+    ) {
+      throw new Error(
+        'Choose a JPG,, PNG or WebP bill photo.'
+      );
+    }
+
+    const source =
+      await fileToDataUrl(file);
+
+    const image =
+      await loadBrowserImage(source);
+
+    let width =
+      image.naturalWidth ||
+      image.width;
+
+    let height =
+      image.naturalHeight ||
+      image.height;
+
+    if (!width || !height) {
+      throw new Error(
+        'The selected image could not be read.'
+      );
+    }
+
+    const maxDimension = 1600;
+
+    const firstScale =
+      Math.min(
+        1,
+        maxDimension /
+        Math.max(width, height)
+      );
+
+    width = Math.max(
+      1,
+      Math.round(
+        width * firstScale
+      )
+    );
+
+    height = Math.max(
+      1,
+      Math.round(
+        height * firstScale
+      )
+    );
+
+    const canvas =
+      document.createElement(
+        'canvas'
+      );
+
+    const context =
+      canvas.getContext(
+        '2d',
+        {
+          alpha: false
+        }
+      );
+
+    if (!context) {
+      throw new Error(
+        'Image compression is not supported in this browser.'
+      );
+    }
+
+    function redraw() {
+      canvas.width = width;
+      canvas.height = height;
+
+      context.fillStyle =
+        '#ffffff';
+
+      context.fillRect(
+        0,
+        0,
+        width,
+        height
+      );
+
+      context.drawImage(
+        image,
+        0,
+        0,
+        width,
+        height
+      );
+    }
+
+    redraw();
+
+    let quality = 0.84;
+    let blob = null;
+
+    for (
+      let attempt = 0;
+      attempt < 40;
+      attempt++
+    ) {
+      blob =
+        await canvasToJpegBlob(
+          canvas,
+          quality
+        );
+
+      if (
+        blob &&
+        blob.size <= maxBytes
+      ) {
+        break;
+      }
+
+      if (quality > 0.34) {
+        quality = Math.max(
+          0.30,
+          quality - 0.08
+        );
+
+      } else {
+        width = Math.max(
+          180,
+          Math.round(
+            width * 0.82
+          )
+        );
+
+        height = Math.max(
+          180,
+          Math.round(
+            height * 0.82
+          )
+        );
+
+        quality = 0.72;
+
+        redraw();
+      }
+    }
+
+    if (
+      !blob ||
+      blob.size > maxBytes
+    ) {
+      throw new Error(
+        'This image could not be reduced below 20 KB. Try taking a closer and clearer bill photo.'
+      );
+    }
+
+    const base64 =
+      await blobToBase64(blob);
+
+    const cleanName =
+      String(
+        file.name ||
+        'purchase-bill'
+      )
+        .replace(/\.[^.]+$/, '')
+        .replace(
+          /[^a-zA-Z0-9_-]+/g,
+          '-'
+        )
+        .slice(0, 60) ||
+        'purchase-bill';
+
+    return {
+      name:
+        cleanName + '.jpg',
+
+      mimeType:
+        'image/jpeg',
+
+      sizeBytes:
+        blob.size,
+
+      base64:
+        base64
+    };
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise(
+      function (resolve, reject) {
+        const reader =
+          new FileReader();
+
+        reader.onload =
+          function () {
+            resolve(reader.result);
+          };
+
+        reader.onerror =
+          function () {
+            reject(
+              new Error(
+                'The selected image could not be read.'
+              )
+            );
+          };
+
+        reader.readAsDataURL(file);
+      }
+    );
+  }
+
+  function loadBrowserImage(source) {
+    return new Promise(
+      function (resolve, reject) {
+        const image =
+          new Image();
+
+        image.onload =
+          function () {
+            resolve(image);
+          };
+
+        image.onerror =
+          function () {
+            reject(
+              new Error(
+                'The selected file is not a valid image.'
+              )
+            );
+          };
+
+        image.src = source;
+      }
+    );
+  }
+
+  function canvasToJpegBlob(
+    canvas,
+    quality
+  ) {
+    return new Promise(
+      function (resolve, reject) {
+        canvas.toBlob(
+          function (blob) {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(
+                new Error(
+                  'Bill compression failed.'
+                )
+              );
+            }
+          },
+          'image/jpeg',
+          quality
+        );
+      }
+    );
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(
+      function (resolve, reject) {
+        const reader =
+          new FileReader();
+
+        reader.onload =
+          function () {
+            const result =
+              String(
+                reader.result || ''
+              );
+
+            resolve(
+              result.indexOf(',') >= 0
+                ? result.split(',')[1]
+                : result
+            );
+          };
+
+        reader.onerror =
+          function () {
+            reject(
+              new Error(
+                'The compressed bill could not be prepared.'
+              )
+            );
+          };
+
+        reader.readAsDataURL(blob);
+      }
+    );
+  }
+
+  function openVendorPayment() {
+    const accounts =
+      Portal.state.vendorLedger
+        .filter(function (row) {
+          return row.balance > 0;
+        });
+
+    if (!accounts.length) {
+      toast(
+        'There are no outstanding vendor balances.',
+        'error'
+      );
+
+      return;
+    }
+
+    const vendorOptions =
+      accounts.map(function (row) {
+        return {
+          value: row.vendor,
+
+          label:
+            row.vendor +
+            ' — due ' +
+            money(row.balance)
+        };
+      });
+
+    openModal(
+      'Record vendor payment',
+      'VENDOR ACCOUNTS',
+      `
+        <form
+          id="paymentForm"
+          class="form-grid"
+        >
+          ${field(
+            'Payment date',
+            'date',
+            'date',
+            today(),
+            true
+          )}
+
+          ${field(
+            'Vendor',
+            'vendor',
+            'select',
+            '',
+            true,
+            vendorOptions
+          )}
+
+          ${field(
+            'Amount (₹)',
+            'amount',
+            'number',
+            '0',
+            true,
+            null,
+            '0.01',
+            '0.01'
+          )}
+
+          ${field(
+            'Method',
+            'method',
+            'select',
+            '',
+            true,
+            [
+              'UPI',
+              'Bank transfer',
+              'Cash',
+              'Cheque'
+            ]
+          )}
+
+          ${field(
+            'Reference',
+            'reference',
+            'text',
+            'Transaction or cheque number',
+            false
+          )}
+
+          ${textareaField(
+            'Notes',
+            'notes',
+            'Optional payment notes',
+            false
+          )}
+
+          ${formActions(
+            'Record payment'
+          )}
+        </form>
+      `
+    );
+
+    bindModalForm(
+      'paymentForm',
+      'PAY_VENDOR'
+    );
+  }
+
+  function openConsumption() {
+    const available =
+      Portal.state.inventory
+        .filter(function (item) {
+          return (
+            Number(item.Quantity) > 0
+          );
+        });
+
+    if (!available.length) {
+      toast(
+        'No inventory item currently has available stock.',
+        'error'
+      );
+
+      return;
+    }
+
+    const options =
+      available.map(
+        function (item) {
+          return {
+            value: item.ItemID,
+
+            label:
+              item.ItemName +
+              ' — ' +
+              number(item.Quantity) +
+              ' ' +
+              item.Unit
+          };
+        }
+      );
+
+    openModal(
+      'Log daily consumption',
+      'KITCHEN ISSUE',
+      `
+        <form
+          id="consumptionForm"
+          class="form-grid"
+        >
+          ${field(
+            'Date',
+            'date',
+            'date',
+            today(),
+            true
+          )}
+
+          ${field(
+            'Meal',
+            'meal',
+            'select',
+            '',
+            true,
+            [
+              'Breakfast',
+              'Lunch',
+              'Snacks',
+              'Dinner',
+              'Other'
+            ]
+          )}
+
+          ${field(
+            'Inventory item',
+            'itemId',
+            'select',
+            '',
+            true,
+            options
+          )}
+
+          ${field(
+            'Quantity used',
+            'quantity',
+            'number',
+            '0',
+            true,
+            null,
+            '0.001',
+            '0.001'
+          )}
+
+          ${field(
+            'People served',
+            'peopleServed',
+            'number',
+            '0',
+            true,
+            null,
+            '0',
+            '1'
+          )}
+
+          ${textareaField(
+            'Notes',
+            'notes',
+            'Optional kitchen note',
+            false
+          )}
+
+          <div class="form-banner">
+            Saving automatically subtracts
+            this quantity from inventory.
+            Negative stock is blocked.
+          </div>
+
+          ${formActions(
+            'Log consumption'
+          )}
+        </form>
+      `
+    );
+
+    bindModalForm(
+      'consumptionForm',
+      'RECORD_CONSUMPTION'
+    );
+  }
+
+  function openLeftover() {
+    openModal(
+      'Log meal leftovers',
+      'WASTE CONTROL',
+      `
+        <form
+          id="leftoverForm"
+          class="form-grid"
+        >
+          ${field(
+            'Date',
+            'date',
+            'date',
+            today(),
+            true
+          )}
+
+          ${field(
+            'Meal or item',
+            'mealOrItem',
+            'text',
+            'Example: Dinner rice',
+            true
+          )}
+
+          ${field(
+            'Quantity',
+            'quantity',
+            'number',
+            '0',
+            true,
+            null,
+            '0.001',
+            '0.001'
+          )}
+
+          ${field(
+            'Unit',
+            'unit',
+            'select',
+            '',
+            true,
+            [
+              'kg',
+              'litre',
+              'portion',
+              'tray',
+              'piece'
+            ]
+          )}
+
+          ${field(
+            'Disposition',
+            'disposition',
+            'select',
+            '',
+            true,
+            [
+              'Stored',
+              'Reused',
+              'Donated',
+              'Discarded'
+            ]
+          )}
+
+          ${textareaField(
+            'Notes',
+            'notes',
+            'Optional handling note',
+            false
+          )}
+
+          ${formActions(
+            'Save leftover'
+          )}
+        </form>
+      `
+    );
+
+    bindModalForm(
+      'leftoverForm',
+      'LOG_LEFTOVER'
+    );
+  }
+
+  function openRequisition() {
+    if (
+      !Portal.state.inventory.length
+    ) {
+      toast(
+        'Add an inventory item before creating a requisition.',
+        'error'
+      );
+
+      return;
+    }
+
+    openModal(
+      'Create stock requisition',
+      'PURCHASE REQUEST',
+      `
+        <form
+          id="requisitionForm"
+          class="form-grid"
+        >
+          ${field(
+            'Inventory item',
+            'itemId',
+            'select',
+            '',
+            true,
+            itemOptions(true)
+          )}
+
+          ${field(
+            'Requested quantity',
+            'requestedQuantity',
+            'number',
+            '0',
+            true,
+            null,
+            '0.001',
+            '0.001'
+          )}
+
+          ${field(
+            'Priority',
+            'priority',
+            'select',
+            '',
+            true,
+            [
+              'Normal',
+              'High',
+              'Urgent',
+              'Low'
+            ]
+          )}
+
+          ${textareaField(
+            'Reason',
+            'reason',
+            'Why is this stock required?',
+            true
+          )}
+
+          ${formActions(
+            'Submit requisition'
+          )}
+        </form>
+      `
+    );
+
+    bindModalForm(
+      'requisitionForm',
+      'CREATE_REQUISITION'
+    );
+  }
+
+  function openRequisitionStatus(
+    requisitionId
+  ) {
+    const row =
+      Portal.state.requisitions
+        .find(function (request) {
+          return (
+            String(
+              request.RequisitionID
+            ) ===
+            String(requisitionId)
+          );
+        });
+
+    if (!row) {
+      toast(
+        'Requisition not found.',
+        'error'
+      );
+
+      return;
+    }
+
+    let statuses = [
+      'Approved',
+      'Ordered',
+      'Received',
+      'Rejected'
+    ];
+
+    if (
+      Portal.state.user.role ===
+      'Stock Purchaser'
+    ) {
+      statuses = [
+        'Ordered',
+        'Received',
+        'Rejected'
+      ];
+    }
+
+    openModal(
+      'Update requisition',
+      'WORKFLOW STATUS',
+      `
+        <form
+          id="statusForm"
+          class="form-grid"
+        >
+          <div class="form-banner">
+            <b>
+              ${escapeHtml(row.ItemName)}
+            </b>
+
+            <br>
+
+            ${number(
+              row.RequestedQuantity
+            )}
+            ${escapeHtml(row.Unit)}
+            · requested by
+            ${escapeHtml(
+              row.RequestedBy
+            )}
+          </div>
+
+          <input
+            type="hidden"
+            name="requisitionId"
+            value="${escapeHtml(
+              row.RequisitionID
+            )}"
+          >
+
+          ${field(
+            'New status',
+            'status',
+            'select',
+            '',
+            true,
+            statuses
+          )}
+
+          ${formActions(
+            'Update status'
+          )}
+        </form>
+      `
+    );
+
+    bindModalForm(
+      'statusForm',
+      'UPDATE_REQUISITION'
+    );
+  }
+
+  function openChangePin() {
+    openModal(
+      'Change your PIN',
+      'ACCOUNT SECURITY',
+      `
+        <form
+          id="pinForm"
+          class="form-grid"
+        >
+          ${field(
+            'Current PIN',
+            'currentPin',
+            'password',
+            'Current 4–8 digit PIN',
+            true,
+            null,
+            '',
+            '',
+            'numeric'
+          )}
+
+          ${field(
+            'New PIN',
+            'newPin',
+            'password',
+            'New 4–8 digit PIN',
+            true,
+            null,
+            '',
+            '',
+            'numeric'
+          )}
+
+          <div class="form-banner">
+            Use a private PIN that is
+            difficult for others to guess.
+          </div>
+
+          ${formActions(
+            'Change PIN'
+          )}
+        </form>
+      `
+    );
+
+    bindModalForm(
+      'pinForm',
+      'CHANGE_PIN',
+      function (payload) {
+        if (
+          !/^\d{4,8}$/.test(
+            payload.currentPin
+          ) ||
+          !/^\d{4,8}$/.test(
+            payload.newPin
+          )
+        ) {
+          throw new Error(
+            'Both PINs must contain 4–8 digits.'
+          );
+        }
+
+        return payload;
+      }
+    );
+  }
+
+  function openModal(
+    title,
+    eyebrow,
+    html
+  ) {
+    document
+      .getElementById('modalTitle')
+      .textContent =
+      title;
+
+    document
+      .getElementById('modalEyebrow')
+      .textContent =
+      eyebrow;
+
+    document
+      .getElementById('modalBody')
+      .innerHTML =
+      html;
+
+    const modal =
+      document.getElementById(
+        'modal'
+      );
+
+    if (!modal.open) {
+      modal.showModal();
+    }
+
+    setTimeout(function () {
+      const control =
+        modal.querySelector(
+          'input:not([type="hidden"]), select, textarea'
+        );
+
+      if (control) {
+        control.focus();
+      }
+    }, 40);
+  }
+
+  function closeModal() {
+    const modal =
+      document.getElementById(
+        'modal'
+      );
+
+    if (modal && modal.open) {
+      modal.close();
+    }
+  }
+
+  function bindModalForm(
+    formId,
+    action,
+    transform
+  ) {
+    const form =
+      document.getElementById(
+        formId
+      );
+
+    form.addEventListener(
+      'submit',
+      async function (event) {
+        event.preventDefault();
+
+        let payload =
+          Object.fromEntries(
+            new FormData(form).entries()
+          );
+
+        try {
+          if (transform) {
+            payload =
+              transform(payload);
+          }
+
+          await apiAction(
+            action,
+            payload
+          );
+
+        } catch (error) {
+          toast(
+            friendlyError(error),
+            'error'
+          );
+        }
+      }
+    );
+  }
+
+  async function apiAction(
+    action,
+    payload
+  ) {
+    showLoading(true);
+
+    try {
+      const result =
+        await gas(
+          'api',
+          action,
+          payload || {},
+          Portal.token
+        );
+
+      Portal.state =
+        result.data;
+
+      configureUserInterface();
+      closeModal();
+      renderCurrentView();
+
+      toast(
+        result.message ||
+        'Saved successfully.',
+        'success'
+      );
+
+      return result;
+
+    } catch (error) {
+      if (
+        String(
+          error.message || error
+        ).includes(
+          'SESSION_EXPIRED'
+        )
+      ) {
+        resetPortal(
+          'Your session expired. Please sign in again.'
+        );
+
+        return;
+      }
+
+      throw error;
+
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  async function refreshPortal() {
+    try {
+      await apiAction(
+        'GET_STATE',
+        {}
+      );
+
+    } catch (error) {
+      toast(
+        friendlyError(error),
+        'error'
+      );
+    }
+  }
+
+  function field(
+    label,
+    name,
+    type,
+    placeholder,
+    required,
+    options,
+    min,
+    step,
+    inputMode
+  ) {
+    const requiredAttribute =
+      required ? 'required' : '';
+
+    let control = '';
+
+    if (type === 'select') {
+      control = `
+        <select
+          name="${name}"
+          ${requiredAttribute}
+        >
+          ${optionMarkup(
+            options || []
+          )}
+        </select>
+      `;
+
+    } else {
+      const value =
+        type === 'date'
+          ? `value="${placeholder}"`
+          : '';
+
+      const hint =
+        type === 'date'
+          ? ''
+          : `placeholder="${escapeHtml(
+              placeholder || ''
+            )}"`;
+
+      const numberAttributes =
+        type === 'number'
+          ? `
+            min="${min || '0'}"
+            step="${step || 'any'}"
+          `
+          : '';
+
+      const mode =
+        inputMode
+          ? `
+            inputmode="${inputMode}"
+            pattern="[0-9]{4,8}"
+            minlength="4"
+            maxlength="8"
+          `
+          : '';
+
+      control = `
+        <input
+          name="${name}"
+          type="${type}"
+          ${hint}
+          ${value}
+          ${numberAttributes}
+          ${mode}
+          ${requiredAttribute}
+        >
+      `;
+    }
+
+    return `
+      <div class="form-group">
+        <label>
+          ${label}
+          ${required ? ' *' : ''}
+        </label>
+
+        ${control}
+      </div>
+    `;
+  }
+
+  function textareaField(
+    label,
+    name,
+    placeholder,
+    required
+  ) {
+    return `
+      <div class="form-group full">
+        <label>
+          ${label}
+          ${required ? ' *' : ''}
+        </label>
+
+        <textarea
+          name="${name}"
+          placeholder="${escapeHtml(
+            placeholder || ''
+          )}"
+          ${required ? 'required' : ''}
+        ></textarea>
+      </div>
+    `;
+  }
+
+  function formActions(label) {
+    return `
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="button subtle"
+          onclick="closeModal()"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="button primary"
+        >
+          ${label}
+        </button>
+      </div>
+    `;
+  }
+
+  function optionMarkup(options) {
+    return options
+      .map(function (option) {
+        const object =
+          typeof option === 'object'
+            ? option
+            : {
+                value: option,
+                label: option
+              };
+
+        return `
+          <option
+            value="${escapeHtml(
+              object.value
+            )}"
+          >
+            ${escapeHtml(
+              object.label
+            )}
+          </option>
+        `;
+      })
+      .join('');
+  }
+
+  function itemOptions(showLevels) {
+    return Portal.state.inventory
+      .map(function (item) {
+        return {
+          value: item.ItemID,
+
+          label:
+            showLevels
+              ? (
+                  item.ItemName +
+                  ' — ' +
+                  number(item.Quantity) +
+                  ' ' +
+                  item.Unit +
+                  ' available'
+                )
+              : item.ItemName
+        };
+      });
+  }
+
+  function applyReportRange() {
+    const start =
+      document
+        .getElementById(
+          'reportStart'
+        )
+        .value;
+
+    const end =
+      document
+        .getElementById(
+          'reportEnd'
+        )
+        .value;
+
+    if (
+      !start ||
+      !end ||
+      start > end
+    ) {
+      toast(
+        'Choose a valid report date range.',
+        'error'
+      );
+
+      return;
+    }
+
+    Portal.reportStart = start;
+    Portal.reportEnd = end;
+
+    renderCurrentView();
+  }
+
+  function setDefaultReportDates() {
+    const date = new Date();
+
+    Portal.reportStart =
+      date.getFullYear() +
+      '-' +
+      String(
+        date.getMonth() + 1
+      ).padStart(2, '0') +
+      '-01';
+
+    Portal.reportEnd =
+      today();
+  }
+
+  function calculateReport(
+    start,
+    end
+  ) {
+    const state = Portal.state;
+
+    const inRange =
+      function (row) {
+        return (
+          String(row.Date) >= start &&
+          String(row.Date) <= end
+        );
+      };
+
+    const purchases =
+      state.purchases.filter(inRange);
+
+    const payments =
+      state.payments.filter(inRange);
+
+    const consumption =
+      state.consumption.filter(inRange);
+
+    const leftovers =
+      state.leftovers.filter(inRange);
+
+    const map = {};
+
+    purchases.forEach(
+      function (purchase) {
+        const item =
+          state.inventory.find(
+            function (inventoryItem) {
+              return (
+                String(
+                  inventoryItem.ItemID
+                ) ===
+                String(
+                  purchase.ItemID
+                )
+              );
+            }
+          );
+
+        const category =
+          item
+            ? item.Category
+            : 'Other';
+
+        map[category] =
+          Number(
+            map[category] || 0
+          ) +
+          Number(
+            purchase.TotalCost || 0
+          );
+      }
+    );
+
+    return {
+      purchases: purchases,
+      payments: payments,
+      consumption: consumption,
+      leftovers: leftovers,
+
+      purchaseSpend:
+        purchases.reduce(
+          function (sum, row) {
+            return (
+              sum +
+              Number(
+                row.TotalCost || 0
+              )
+            );
+          },
+          0
+        ),
+
+      vendorPayments:
+        payments.reduce(
+          function (sum, row) {
+            return (
+              sum +
+              Number(
+                row.Amount || 0
+              )
+            );
+          },
+          0
+        ),
+
+      categorySpend:
+        Object
+          .keys(map)
+          .map(function (category) {
+            return {
+              category: category,
+              amount: map[category]
+            };
+          })
+          .sort(function (a, b) {
+            return (
+              b.amount - a.amount
+            );
+          })
+    };
+  }
+
+  function exportReportCsv() {
+    const report =
+      calculateReport(
+        Portal.reportStart,
+        Portal.reportEnd
+      );
+
+    const rows = [[
+      'Date',
+      'Record Type',
+      'Reference',
+      'Item / Vendor',
+      'Quantity',
+      'Unit',
+      'Amount',
+      'Status / Details',
+      'Bill Photo URL'
+    ]];
+
+    report.purchases.forEach(
+      function (row) {
+        rows.push([
+          row.Date,
+          'Purchase',
+          row.PurchaseID,
+          row.ItemName +
+            ' / ' +
+            row.Vendor,
+          row.Quantity,
+          row.Unit,
+          row.TotalCost,
+          row.PaymentStatus,
+          row.BillPhotoURL || ''
+        ]);
+      }
+    );
+
+    report.payments.forEach(
+      function (row) {
+        rows.push([
+          row.Date,
+          'Vendor Payment',
+          row.PaymentID,
+          row.Vendor,
+          '',
+          '',
+          row.Amount,
+          row.Method,
+          ''
+        ]);
+      }
+    );
+
+    report.consumption.forEach(
+      function (row) {
+        rows.push([
+          row.Date,
+          'Consumption',
+          row.ConsumptionID,
+          row.ItemName,
+          row.Quantity,
+          row.Unit,
+          '',
+          row.Meal,
+          ''
+        ]);
+      }
+    );
+
+    report.leftovers.forEach(
+      function (row) {
+        rows.push([
+          row.Date,
+          'Leftover',
+          row.LeftoverID,
+          row.MealOrItem,
+          row.Quantity,
+          row.Unit,
+          '',
+          row.Disposition,
+          ''
+        ]);
+      }
+    );
+
+    const csv =
+      '\ufeff' +
+      rows
+        .map(function (row) {
+          return row
+            .map(csvCell)
+            .join(',');
+        })
+        .join('\n');
+
+    const blob =
+      new Blob(
+        [csv],
+        {
+          type:
+            'text/csv;charset=utf-8'
+        }
+      );
+
+    const url =
+      URL.createObjectURL(blob);
+
+    const anchor =
+      document.createElement('a');
+
+    anchor.href = url;
+
+    anchor.download =
+      'hostel-report-' +
+      Portal.reportStart +
+      '-to-' +
+      Portal.reportEnd +
+      '.csv';
+
+    document.body.appendChild(
+      anchor
+    );
+
+    anchor.click();
+    anchor.remove();
+
+    URL.revokeObjectURL(url);
+
+    toast(
+      'CSV report downloaded.',
+      'success'
+    );
+  }
+
+  function csvCell(value) {
+    const text =
+      String(
+        value == null
+          ? ''
+          : value
+      );
+
+    return (
+      '"' +
+      text.replace(
+        /"/g,
+        '""'
+      ) +
+      '"'
+    );
+  }
+
+  function filterVisibleTable(query) {
+    const value =
+      String(query || '')
+        .trim()
+        .toLowerCase();
+
+    document
+      .querySelectorAll(
+        '#filterTable tbody tr[data-filter]'
+      )
+      .forEach(function (row) {
+        row.classList.toggle(
+          'hidden',
+          !String(
+            row.dataset.filter
+          ).includes(value)
+        );
+      });
+  }
+
+  function filterText(object) {
+    return escapeHtml(
+      Object
+        .keys(object)
+        .map(function (key) {
+          return object[key];
+        })
+        .join(' ')
+        .toLowerCase()
+    );
+  }
+
+  function showLoading(
+    show,
+    message
+  ) {
+    const loading =
+      document.getElementById(
+        'loading'
+      );
+
+    loading
+      .querySelector('span')
+      .textContent =
+      message ||
+      'Updating portal…';
+
+    loading
+      .classList
+      .toggle(
+        'hidden',
+        !show
+      );
+  }
+
+  function toast(message, type) {
+    const region =
+      document.getElementById(
+        'toastRegion'
+      );
+
+    const item =
+      document.createElement('div');
+
+    item.className =
+      'toast ' +
+      (type || 'success');
+
+    item.innerHTML = `
+      <span class="activity-icon">
+        ${
+          type === 'error'
+            ? '!'
+            : '✓'
+        }
+      </span>
+
+      <div>
+        <b>
+          ${
+            type === 'error'
+              ? 'Could not complete action'
+              : 'Portal updated'
+          }
+        </b>
+
+        <span>
+          ${escapeHtml(message)}
+        </span>
+      </div>
+    `;
+
+    region.appendChild(item);
+
+    setTimeout(function () {
+      item.remove();
+    }, 4200);
+  }
+
+  function toggleSidebar() {
+    document
+      .getElementById('sidebar')
+      .classList
+      .toggle('open');
+
+    document
+      .getElementById(
+        'sidebarBackdrop'
+      )
+      .classList
+      .toggle('show');
+  }
+
+  function closeSidebar() {
+    document
+      .getElementById('sidebar')
+      .classList
+      .remove('open');
+
+    document
+      .getElementById(
+        'sidebarBackdrop'
+      )
+      .classList
+      .remove('show');
+  }
+
+  function gas(functionName) {
+    const argumentsList =
+      Array.prototype.slice.call(
+        arguments,
+        1
+      );
+
+    return new Promise(
+      function (resolve, reject) {
+        if (
+          !window.google ||
+          !google.script ||
+          !google.script.run
+        ) {
+          reject(
+            new Error(
+              'Open this page through a deployed Google Apps Script web app.'
+            )
+          );
+
+          return;
+        }
+
+        const runner =
+          google.script.run
+            .withSuccessHandler(
+              resolve
+            )
+            .withFailureHandler(
+              function (error) {
+                reject(
+                  new Error(
+                    error &&
+                    error.message
+                      ? error.message
+                      : String(error)
+                  )
+                );
+              }
+            );
+
+        runner[functionName]
+          .apply(
+            runner,
+            argumentsList
+          );
+      }
+    );
+  }
+
+  function friendlyError(error) {
+    const message =
+      String(
+        error &&
+        error.message
+          ? error.message
+          : error ||
+            'Something went wrong.'
+      );
+
+    return message
+      .replace(
+        /^Exception:\s*/,
+        ''
+      )
+      .replace(
+        /^Error:\s*/,
+        ''
+      );
+  }
+
+  function isLowStock(item) {
+    return (
+      Number(item.Quantity || 0) <=
+      Number(
+        item.MinimumStock || 0
+      )
+    );
+  }
+
+  function stockRatio(item) {
+    const minimum =
+      Number(
+        item.MinimumStock || 0
+      );
+
+    return minimum <= 0
+      ? 1
+      : Number(
+          item.Quantity || 0
+        ) / minimum;
+  }
+
+  function number(value) {
+    return new Intl.NumberFormat(
+      'en-IN',
+      {
+        maximumFractionDigits: 3
+      }
+    ).format(
+      Number(value || 0)
+    );
+  }
+
+  function money(value) {
+    return (
+      '₹' +
+      new Intl.NumberFormat(
+        'en-IN',
+        {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }
+      ).format(
+        Number(value || 0)
+      )
+    );
+  }
+
+  function today() {
+    const date = new Date();
+
+    return (
+      date.getFullYear() +
+      '-' +
+      String(
+        date.getMonth() + 1
+      ).padStart(2, '0') +
+      '-' +
+      String(
+        date.getDate()
+      ).padStart(2, '0')
+    );
+  }
+
+  function longDate() {
+    return new Intl.DateTimeFormat(
+      'en-IN',
+      {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }
+    ).format(
+      new Date()
+    );
+  }
+
+  function shortDate(value) {
+    if (!value) return '—';
+
+    const date =
+      new Date(
+        String(value).slice(0, 10) +
+        'T00:00:00'
+      );
+
+    if (isNaN(date)) {
+      return escapeHtml(value);
+    }
+
+    return new Intl.DateTimeFormat(
+      'en-IN',
+      {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      }
+    ).format(date);
+  }
+
+  function dateTime(value) {
+    if (!value) return '—';
+
+    const parts =
+      String(value).split(' ');
+
+    return (
+      shortDate(parts[0]) +
+      (
+        parts[1]
+          ? (
+              ' · ' +
+              escapeHtml(
+                parts[1].slice(0, 5)
+              )
+            )
+          : ''
+      )
+    );
+  }
+
+  function dayPeriod() {
+    const hour =
+      new Date().getHours();
+
+    return hour < 12
+      ? 'morning'
+      : hour < 17
+        ? 'afternoon'
+        : 'evening';
+  }
+
+  function initials(value) {
+    return String(value || '?')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(function (word) {
+        return word[0]
+          .toUpperCase();
+      })
+      .join('');
+  }
+
+  function slug(value) {
+    return String(value || '')
+      .toLowerCase()
+      .replace(
+        /[^a-z0-9]+/g,
+        '-'
+      );
+  }
+
+  function escapeHtml(value) {
+    return String(
+      value == null
+        ? ''
+        : value
+    ).replace(
+      /[&<>"']/g,
+      function (character) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        }[character];
+      }
+    );
+  }
+</script>
