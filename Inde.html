@@ -1,0 +1,2771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2238" id="metaThemeColor">
+  <title>HMS Inventory Portal</title>
+  <style>
+    /* Single purpose-built inventory management theme: Warehouse Slate & Steel Blue */
+    :root {
+      --primary: #0369a1;
+      --primary-light: #0284c7;
+      --primary-dark: #075985;
+      --primary-soft: #e0f2fe;
+      --primary-glow: rgba(2, 132, 199, .24);
+      --accent: #d97706;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --danger-ink: #991b1b;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --success-ink: #166534;
+      --warn-soft: #fef3c7;
+      --warn-ink: #92400e;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --input-border: #cbd5e1;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --surface-tint: #f0f9ff;
+      --surface-hover: #f0f7ff;
+      --canvas: #f1f5f9;
+      --bg-grad: linear-gradient(135deg, #f8fafc 0%, #f0f7ff 55%, #eef2f6 100%);
+      --sidebar: #0f2238;
+      --sidebar-ink: #e2e8f0;
+      --sidebar-muted: #94a3b8;
+      --sidebar-accent: #38bdf8;
+      --topbar-bg: rgba(248, 250, 252, .92);
+      --login-grad: radial-gradient(circle at 12% 16%, rgba(56, 189, 248, .28), transparent 34%), linear-gradient(135deg, #0b1929 0%, #0f2d4a 52%, #0369a1 140%);
+      --login-panel: rgba(248, 250, 252, .98);
+      --chart-1: #0369a1;
+      --chart-2: #0284c7;
+      --chart-3: #0d9488;
+      --chart-4: #d97706;
+      --chart-5: #4f46e5;
+      --chart-6: #ea580c;
+      --chart-7: #db2777;
+      --chart-grid: #e2e8f0;
+      --chart-text: #64748b;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(15, 23, 42, .07);
+      --shadow-hover: 0 16px 38px rgba(15, 23, 42, .11);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      color: var(--ink);
+      background: var(--bg-grad);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      width: 100%;
+      overflow-x: hidden;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; touch-action: manipulation; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    .hidden { display: none !important; }
+
+    /* Top animated progress bar */
+    .top-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3.5px;
+      z-index: 260;
+      overflow: hidden;
+      background: transparent;
+      pointer-events: none;
+    }
+    .top-progress.active {
+      background: rgba(2, 132, 199, .14);
+    }
+    .top-progress.active::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 40%;
+      background: linear-gradient(90deg, transparent, var(--primary-light), var(--accent), transparent);
+      -webkit-animation: progressGlide 1.1s cubic-bezier(.4, 0, .2, 1) infinite;
+      animation: progressGlide 1.1s cubic-bezier(.4, 0, .2, 1) infinite;
+    }
+
+    /* Live pulsing indicator */
+    .pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, .65);
+      -webkit-animation: livePulse 2s infinite;
+      animation: livePulse 2s infinite;
+      vertical-align: middle;
+    }
+
+    /* Login */
+    .login-screen {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr);
+      background: var(--login-grad);
+      overflow: hidden;
+    }
+    .login-art {
+      position: relative;
+      min-height: 100vh;
+      padding: 70px clamp(36px, 7vw, 110px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: white;
+      isolation: isolate;
+    }
+    .login-art::after {
+      content: "";
+      position: absolute;
+      width: 540px;
+      height: 540px;
+      right: -180px;
+      bottom: -180px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 50%;
+      box-shadow: 0 0 0 60px rgba(255,255,255,.035), 0 0 0 130px rgba(255,255,255,.025);
+      z-index: -1;
+      animation: breathe 7s ease-in-out infinite;
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 14px; font-weight: 800; letter-spacing: .02em; }
+    .brand-mark {
+      width: 48px; height: 48px; border-radius: 14px;
+      display: grid; place-items: center;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.28);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 30px rgba(0,0,0,.18);
+    }
+    .hero-copy { max-width: 680px; animation: fadeUp .7s ease both; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 999px;
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16);
+      color: #f8fafc; font-size: 13px; font-weight: 700;
+    }
+    .hero-copy h1 { margin: 22px 0 18px; font-size: clamp(42px, 6vw, 76px); line-height: .98; letter-spacing: -.05em; }
+    .hero-copy p { max-width: 590px; margin: 0; color: rgba(255, 255, 255, .86); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.65; }
+    .feature-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 680px; }
+    .feature-chip {
+      padding: 17px; border-radius: 15px;
+      background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.15);
+      backdrop-filter: blur(12px); font-size: 13px; color: #f8fafc;
+    }
+    .feature-chip strong { display: block; margin-top: 8px; color: white; font-size: 15px; }
+    .login-panel {
+      display: grid; place-items: center;
+      padding: 36px;
+      background: var(--login-panel);
+      box-shadow: -24px 0 80px rgba(0,0,0,.12);
+    }
+    .login-mobile-brand {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 26px;
+      font-weight: 850;
+      font-size: 18px;
+      color: var(--ink);
+    }
+    .login-mobile-brand .brand-mark {
+      width: 42px;
+      height: 42px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      border: 0;
+    }
+    .login-card { width: min(440px, 100%); animation: slideIn .65s cubic-bezier(.2,.8,.2,1) both; }
+    .login-card h2 { margin: 0 0 8px; font-size: 32px; letter-spacing: -.035em; color: var(--ink); }
+    .login-card > p { margin: 0 0 34px; color: var(--muted); line-height: 1.6; }
+    .field { margin-bottom: 18px; }
+    .field label { display: block; margin-bottom: 8px; color: var(--ink-soft); font-size: 13px; font-weight: 750; }
+    .input, .select, .textarea {
+      width: 100%; min-height: 50px;
+      border: 1px solid var(--input-border); border-radius: 12px;
+      padding: 12px 14px; outline: none; color: var(--ink); background: var(--surface);
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    .textarea { min-height: 92px; resize: vertical; }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--primary-light); box-shadow: 0 0 0 4px var(--primary-glow); }
+    .pin-input { letter-spacing: .42em; font-size: 24px; font-weight: 800; text-align: center; }
+    .login-note { margin-top: 17px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px; border: 0; border-radius: 11px; padding: 10px 16px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-weight: 750; transition: transform .18s, box-shadow .18s, background .18s;
+      position: relative;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1.5px); }
+    .btn:active:not(:disabled) { transform: scale(.98); }
+    .btn-primary { color: white; background: linear-gradient(135deg, var(--primary), var(--primary-light)); box-shadow: 0 8px 20px var(--primary-glow); }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 12px 26px var(--primary-glow); }
+    .btn-secondary { color: var(--primary); background: var(--primary-soft); }
+    .btn-ghost { color: var(--ink-soft); background: var(--surface); border: 1px solid var(--line); }
+    .btn-danger { color: var(--danger-ink); background: var(--danger-soft); }
+    .btn-block { width: 100%; }
+    .btn-sm { min-height: 36px; padding: 7px 11px; border-radius: 9px; font-size: 12px; }
+    .icon-btn { width: 42px; min-width: 42px; padding: 0; border-radius: 11px; }
+    .btn-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, .35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      display: inline-block;
+      flex: 0 0 16px;
+      -webkit-animation: spin .7s linear infinite;
+      animation: spin .7s linear infinite;
+    }
+
+    /* App shell */
+    .app-shell { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 264px minmax(0, 1fr); }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 264px; z-index: 40;
+      padding: 24px 16px; display: flex; flex-direction: column;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      color: var(--sidebar-ink);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(56, 189, 248, .18), transparent 34%),
+        var(--sidebar);
+      box-shadow: 16px 0 40px rgba(15, 23, 42, .12);
+      transition: transform .25s ease;
+    }
+    .sidebar .brand-lockup { padding: 0 9px 22px; }
+    .sidebar .brand-mark { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--primary-light), var(--sidebar-accent)); border: 0; color: #fff; }
+    .side-user {
+      padding: 14px; margin-bottom: 18px; border-radius: 13px;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08);
+    }
+    .side-user strong { display: block; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .side-user span { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--sidebar-accent); font-size: 12px; }
+    .nav-label { padding: 0 12px; margin: 5px 0 9px; color: var(--sidebar-muted); opacity: .78; font-size: 10px; font-weight: 850; text-transform: uppercase; letter-spacing: .16em; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-item {
+      width: 100%; min-height: 46px; border: 0; border-radius: 11px; padding: 10px 12px;
+      display: flex; align-items: center; gap: 12px;
+      color: var(--sidebar-muted); background: transparent; text-align: left; font-weight: 680;
+      transition: .18s ease;
+    }
+    .nav-item:hover { color: white; background: rgba(255,255,255,.08); transform: translateX(3px); }
+    .nav-item.active { color: white; background: linear-gradient(135deg, rgba(56,189,248,.22), rgba(255,255,255,.06)); box-shadow: inset 3px 0 var(--sidebar-accent); }
+    .nav-icon { width: 25px; display: grid; place-items: center; font-size: 17px; }
+    .side-bottom { margin-top: auto; padding-top: 12px; }
+    .security-note { padding: 13px; margin-bottom: 10px; border-radius: 12px; color: var(--sidebar-muted); opacity: .88; font-size: 11px; line-height: 1.5; background: rgba(255,255,255,.045); }
+
+    .app-main { grid-column: 2; min-width: 0; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      min-height: 76px; padding: 12px clamp(18px, 3vw, 36px);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      background: var(--topbar-bg); border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+    .top-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .mobile-menu { display: none; }
+    .top-title { min-width: 0; }
+    .top-title h1 { margin: 0; font-size: 20px; letter-spacing: -.025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+    .top-title p { margin: 3px 0 0; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
+    .live-clock { padding: 8px 13px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); text-align: right; }
+    .live-clock strong { display: flex; align-items: center; justify-content: flex-end; gap: 6px; color: var(--primary); font-size: 13px; }
+    .live-clock span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .content { padding: clamp(20px, 3vw, 36px); max-width: 1700px; margin: 0 auto; animation: fadeIn .25s ease; }
+
+    /* Mobile bottom navigation */
+    .mobile-bottom-nav { display: none; }
+
+    /* Content */
+    .page-head { margin-bottom: 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; }
+    .page-head h2 { margin: 0 0 6px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.04em; color: var(--ink); }
+    .page-head p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .head-actions { display: flex; gap: 9px; flex-wrap: wrap; justify-content: flex-end; }
+    .date-badge { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 999px; color: var(--primary); background: var(--primary-soft); font-size: 12px; font-weight: 780; }
+    .grid { display: grid; gap: 18px; }
+    .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kpi-card {
+      position: relative; overflow: hidden;
+      padding: 20px; min-height: 142px; border-radius: var(--radius);
+      background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+      animation: fadeUp .45s cubic-bezier(.2,.8,.2,1) both;
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .kpi-card:hover { transform: translateY(-3px); border-color: var(--primary-light); box-shadow: var(--shadow-hover); }
+    .kpi-card::after { content: ""; position: absolute; width: 96px; height: 96px; right: -32px; bottom: -38px; border-radius: 50%; background: var(--glow, var(--primary-soft)); opacity: .6; }
+    .kpi-icon { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--tint, var(--primary-soft)); color: #0f172a; font-size: 19px; position: relative; z-index: 1; }
+    .kpi-label { margin-top: 16px; color: var(--muted); font-size: 12px; font-weight: 700; position: relative; z-index: 1; }
+    .kpi-value { margin-top: 4px; font-size: clamp(24px, 2.4vw, 33px); font-weight: 860; letter-spacing: -.04em; color: var(--ink); position: relative; z-index: 1; }
+    .kpi-meta { margin-top: 4px; color: var(--muted); font-size: 11px; opacity: .88; position: relative; z-index: 1; }
+    .dashboard-grid { margin-top: 18px; grid-template-columns: minmax(0, 1.45fr) minmax(310px, .8fr); }
+    .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card {
+      padding: 20px; border-radius: var(--radius);
+      background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #cbd5e1; box-shadow: var(--shadow-hover); }
+    .card-head { margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .card-head h3 { margin: 0; font-size: 16px; letter-spacing: -.02em; color: var(--ink); }
+    .card-head p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .chart-wrap { position: relative; height: 260px; }
+    .chart-wrap.doughnut { height: 270px; }
+    canvas.chart { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: manipulation; }
+
+    /* Interactive Chart Tooltip */
+    .chart-tooltip {
+      position: fixed;
+      z-index: 240;
+      pointer-events: none;
+      min-width: 110px;
+      max-width: 220px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: rgba(15, 34, 56, .95);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, .35);
+      box-shadow: 0 14px 32px rgba(2, 6, 23, .3);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+      line-height: 1.35;
+      transition: opacity .12s ease, transform .12s ease;
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    .chart-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .chart-tooltip-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #cbd5e1;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    .chart-tooltip-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: 0 0 8px;
+      background: #38bdf8;
+    }
+    .chart-tooltip-value {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -.02em;
+    }
+    .chart-tooltip-sub {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .quick-grid { display: grid; gap: 10px; }
+    .quick-action {
+      width: 100%; border: 1px solid var(--line); border-radius: 13px; padding: 13px;
+      display: flex; align-items: center; gap: 13px; text-align: left; color: var(--ink); background: var(--surface);
+      transition: .18s;
+    }
+    .quick-action:hover { border-color: var(--primary-light); transform: translateY(-2px); box-shadow: 0 10px 22px var(--primary-glow); }
+    .quick-action .bubble { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); font-size: 17px; }
+    .quick-action strong { display: block; font-size: 13px; color: var(--ink); }
+    .quick-action span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .stock-alerts { display: grid; gap: 9px; max-height: 300px; overflow: auto; }
+    .alert-row { padding: 11px 12px; border-radius: 11px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--warn-bg); border: 1px solid var(--warn-border); }
+    .alert-row strong { font-size: 12px; color: var(--ink); }
+    .alert-row span { color: var(--warn-ink); font-size: 11px; font-weight: 700; }
+
+    /* Tables and filters */
+    .toolbar { margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .search-box { position: relative; min-width: min(100%, 260px); flex: 1 1 240px; max-width: 430px; }
+    .search-box .input { padding-left: 40px; min-height: 44px; }
+    .search-box::before { content: "⌕"; position: absolute; left: 14px; top: 8px; z-index: 1; color: var(--muted); font-size: 22px; pointer-events: none; }
+    .segments { display: inline-flex; padding: 4px; border-radius: 11px; background: var(--canvas); border: 1px solid var(--line); }
+    .segment { min-height: 36px; border: 0; border-radius: 8px; padding: 7px 12px; color: var(--muted); background: transparent; font-size: 12px; font-weight: 750; transition: .18s; }
+    .segment.active { color: var(--primary); background: var(--surface); box-shadow: 0 3px 10px rgba(15,23,42,.08); }
+    .table-shell {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      overflow: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+    table.data-table { width: 100%; border-collapse: collapse; min-width: 820px; }
+    .data-table th { position: sticky; top: 0; z-index: 1; padding: 12px 14px; color: var(--muted); background: var(--surface-alt); border-bottom: 1px solid var(--line); text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .075em; }
+    .data-table td { padding: 13px 14px; border-bottom: 1px solid var(--line); font-size: 12px; vertical-align: middle; color: var(--ink); }
+    .data-table tr:last-child td { border-bottom: 0; }
+    .data-table tbody tr { transition: background .16s; }
+    .data-table tbody tr:hover { background: var(--surface-hover); }
+    .item-name { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+    .item-avatar { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); font-weight: 850; }
+    .item-name strong { display: block; font-size: 12px; color: var(--ink); }
+    .item-name small { display: block; margin-top: 2px; color: var(--muted); }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .badge.ok { color: var(--success-ink); background: var(--success-soft); }
+    .badge.low { color: var(--warn-ink); background: var(--warn-soft); }
+    .badge.out { color: var(--danger-ink); background: var(--danger-soft); }
+    .badge.role { color: var(--primary); background: var(--primary-soft); }
+    .row-actions { display: flex; gap: 6px; white-space: nowrap; }
+    .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
+    .empty-icon { margin-bottom: 10px; font-size: 38px; opacity: .65; }
+
+    /* Purchase and carts */
+    .workspace-grid { grid-template-columns: minmax(0, 1.3fr) minmax(360px, .7fr); align-items: start; }
+    .sticky-card { position: sticky; top: 96px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .form-grid .field { margin: 0; }
+    .full-span { grid-column: 1 / -1; }
+    .upload-zone {
+      min-height: 104px; padding: 15px; border: 1.5px dashed var(--input-border); border-radius: 13px;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      color: var(--ink-soft); background: var(--surface-alt); text-align: center; transition: .2s; cursor: pointer;
+    }
+    .upload-zone:hover { border-color: var(--primary-light); background: var(--surface-tint); }
+    .upload-zone input { display: none; }
+    .upload-zone strong { display: block; font-size: 12px; color: var(--ink); }
+    .upload-zone small { display: block; margin-top: 3px; color: var(--muted); }
+    .catalog { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-height: 520px; overflow: auto; padding-right: 3px; }
+    .catalog-item { padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); transition: .2s; }
+    .catalog-item:hover { transform: translateY(-2px); border-color: var(--primary-light); box-shadow: 0 8px 19px var(--primary-glow); }
+    .catalog-item .top { display: flex; justify-content: space-between; gap: 8px; }
+    .catalog-item strong { font-size: 12px; }
+    .catalog-item small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .catalog-item .btn { margin-top: 12px; width: 100%; }
+    .cart-lines { display: grid; gap: 10px; max-height: 420px; overflow: auto; padding-right: 3px; }
+    .cart-line { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-alt); }
+    .cart-line-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .cart-line-head strong { font-size: 12px; color: var(--ink); }
+    .cart-line-grid { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+    .mini-label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; }
+    .mini-input { width: 100%; min-height: 40px; padding: 8px 9px; border: 1px solid var(--input-border); border-radius: 9px; outline: none; background: var(--surface); color: var(--ink); }
+    .mini-input:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px var(--primary-glow); }
+    .line-total { margin-top: 9px; display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+    .line-total strong { color: var(--ink); font-size: 13px; }
+    .cart-summary { margin: 16px 0; padding: 14px; border-radius: 12px; background: var(--surface-tint); border: 1px solid var(--line); }
+    .summary-row { display: flex; justify-content: space-between; gap: 15px; margin: 7px 0; color: var(--ink-soft); font-size: 12px; }
+    .summary-row.total { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line); color: var(--primary); font-size: 15px; font-weight: 850; }
+    .receipt-ready { color: var(--success-ink) !important; font-weight: 700; }
+
+    /* Reports/users */
+    .report-hero {
+      padding: 27px; border-radius: 20px; color: white;
+      background: linear-gradient(125deg, var(--primary), var(--primary-light));
+      box-shadow: 0 20px 45px var(--primary-glow); overflow: hidden; position: relative;
+    }
+    .info-list { display: grid; gap: 9px; margin: 16px 0 0; padding: 0; list-style: none; }
+    .info-list li { display: flex; gap: 9px; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
+    .info-list li::before { content: "✓"; width: 20px; height: 20px; flex: 0 0 20px; display: grid; place-items: center; border-radius: 50%; color: var(--primary); background: var(--primary-soft); font-weight: 900; }
+
+    /* Modal */
+    .modal-layer { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 23, 42, .62); backdrop-filter: blur(5px); animation: fadeIn .2s; }
+    .modal { width: min(560px, 100%); max-height: 90vh; overflow: auto; padding: 24px; border-radius: 20px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 35px 90px rgba(0,0,0,.28); animation: pop .22s ease; }
+    .modal.wide { width: min(920px, 100%); }
+    .modal-head { margin-bottom: 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+    .modal-head h3 { margin: 0; font-size: 22px; letter-spacing: -.03em; color: var(--ink); }
+    .modal-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .modal-actions { margin-top: 21px; display: flex; justify-content: flex-end; gap: 9px; }
+
+    /* Loading Spinner Overlay */
+    .spinner-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, .48);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+    .loader-card {
+      width: min(260px, 100%);
+      padding: 28px 24px 24px;
+      border-radius: 20px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 64px rgba(15, 23, 42, .28);
+    }
+    .orbital-spinner {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 16px;
+    }
+    .orb-ring {
+      position: absolute;
+      border-radius: 50%;
+      border-style: solid;
+      border-color: transparent;
+      box-sizing: border-box;
+    }
+    .orb-ring.outer {
+      inset: 0;
+      border-width: 4px;
+      border-top-color: var(--primary);
+      border-right-color: var(--primary-light);
+      -webkit-animation: spin .85s linear infinite;
+      animation: spin .85s linear infinite;
+    }
+    .orb-ring.middle {
+      inset: 10px;
+      border-width: 3px;
+      border-bottom-color: var(--accent);
+      border-left-color: rgba(217, 119, 6, .45);
+      -webkit-animation: spinReverse 1.15s linear infinite;
+      animation: spinReverse 1.15s linear infinite;
+    }
+    .orb-core {
+      position: absolute;
+      inset: 23px;
+      border-radius: 50%;
+      background: var(--primary);
+      -webkit-animation: corePulse 1.1s ease-in-out infinite;
+      animation: corePulse 1.1s ease-in-out infinite;
+    }
+    .loader-bar {
+      width: 100%;
+      height: 4px;
+      margin-top: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--line);
+      position: relative;
+    }
+    .loader-bar::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -45%;
+      width: 45%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--primary-light), var(--accent));
+      -webkit-animation: barShimmer 1.05s ease-in-out infinite;
+      animation: barShimmer 1.05s ease-in-out infinite;
+    }
+    .loader-card strong { display: block; font-size: 14px; color: var(--ink); }
+    .loader-card span { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+
+    /* Toast */
+    .toast-stack { position: fixed; right: 20px; bottom: 20px; z-index: 230; display: grid; gap: 10px; width: min(390px, calc(100% - 40px)); }
+    .toast { padding: 14px 16px; border-radius: 13px; display: flex; align-items: flex-start; gap: 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,.18); animation: toastIn .24s ease; cursor: pointer; }
+    .toast.success { border-left: 4px solid var(--success); }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .toast strong { display: block; font-size: 12px; color: var(--ink); }
+    .toast span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .sidebar-scrim { display: none; }
+
+    /* Keyframes */
+    @-webkit-keyframes spin { from { -webkit-transform: rotate(0deg); } to { -webkit-transform: rotate(360deg); } }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @-webkit-keyframes spinReverse { from { -webkit-transform: rotate(360deg); } to { -webkit-transform: rotate(0deg); } }
+    @keyframes spinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @-webkit-keyframes corePulse { 0%, 100% { -webkit-transform: scale(.78); opacity: .65; } 50% { -webkit-transform: scale(1.18); opacity: 1; } }
+    @keyframes corePulse { 0%, 100% { transform: scale(.78); opacity: .65; } 50% { transform: scale(1.18); opacity: 1; } }
+    @-webkit-keyframes barShimmer { 0% { left: -45%; } 100% { left: 100%; } }
+    @keyframes barShimmer { 0% { left: -45%; } 100% { left: 100%; } }
+    @-webkit-keyframes progressGlide { 0% { left: -40%; } 100% { left: 100%; } }
+    @keyframes progressGlide { 0% { left: -40%; } 100% { left: 100%; } }
+    @-webkit-keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .65); } 70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+    @keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .65); } 70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+    @keyframes breathe { 50% { transform: scale(1.06); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes pop { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: scale(1); } }
+    @keyframes sheetUp { from { opacity: 0; transform: translateY(44px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dashboard-grid, .workspace-grid { grid-template-columns: 1fr; }
+      .sticky-card { position: static; }
+      .catalog { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .login-screen { grid-template-columns: 1fr; }
+      .login-art { min-height: 40vh; padding: 36px 28px; }
+      .hero-copy h1 { font-size: 42px; }
+      .feature-strip { display: none; }
+      .login-panel { padding: 36px 22px 54px; }
+      .app-shell { grid-template-columns: 1fr; }
+      .app-main { grid-column: 1; }
+      .sidebar { transform: translateX(-105%); }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-menu { display: inline-flex; }
+      .sidebar-scrim { position: fixed; inset: 0; z-index: 35; display: block; background: rgba(15,23,42,.5); }
+      .live-clock { display: none; }
+      .catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 768px) {
+      .mobile-bottom-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 32;
+        display: flex;
+        align-items: stretch;
+        justify-content: space-around;
+        gap: 2px;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+        background: var(--topbar-bg);
+        border-top: 1px solid var(--line);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 -8px 24px rgba(15, 23, 42, .08);
+      }
+      .bnav-item {
+        flex: 1;
+        min-width: 0;
+        min-height: 50px;
+        border: 0;
+        border-radius: 11px;
+        padding: 5px 4px;
+        background: transparent;
+        color: var(--muted);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        font-size: 10px;
+        font-weight: 700;
+        position: relative;
+        transition: background .16s, color .16s;
+      }
+      .bnav-item .bnav-icon { font-size: 18px; line-height: 1.1; }
+      .bnav-item span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .bnav-item.active { color: var(--primary); background: var(--primary-soft); }
+      .bnav-badge {
+        position: absolute;
+        top: 3px;
+        right: calc(50% - 18px);
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: var(--danger);
+        color: #fff;
+        font-size: 9px;
+        font-weight: 800;
+        display: grid;
+        place-items: center;
+      }
+      .content { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+      .toast-stack {
+        right: 12px;
+        left: 12px;
+        bottom: calc(78px + env(safe-area-inset-bottom));
+        width: auto;
+      }
+    }
+    @media (max-width: 680px) {
+      .login-art { display: none; }
+      .login-mobile-brand { display: flex; }
+      .login-panel { min-height: 100dvh; padding: 28px 18px calc(28px + env(safe-area-inset-bottom)); }
+      .login-card { width: 100%; }
+      .content { padding: 16px 12px calc(92px + env(safe-area-inset-bottom)); }
+      .topbar { padding: max(10px, env(safe-area-inset-top)) 12px 10px; min-height: 64px; }
+      .top-title h1 { font-size: 17px; }
+      .top-title p { font-size: 11px; }
+      .top-actions .refresh-text { display: none; }
+      .page-head { align-items: flex-start; flex-direction: column; margin-bottom: 18px; gap: 12px; }
+      .head-actions { justify-content: flex-start; width: 100%; }
+      .head-actions .btn { flex: 1 1 auto; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+      .two-col, .form-grid { grid-template-columns: 1fr; }
+      .full-span { grid-column: auto; }
+      .kpi-card { min-height: 124px; padding: 15px; }
+      .kpi-label { margin-top: 12px; font-size: 11px; }
+      .kpi-value { font-size: 22px; }
+      .chart-wrap { height: 225px; }
+      .chart-wrap.doughnut { height: 295px; }
+      .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 430px; }
+      .card { padding: 15px; border-radius: 15px; }
+      .segments { width: 100%; overflow: auto; }
+      .segment { flex: 1; white-space: nowrap; }
+      .cart-line-grid { grid-template-columns: 1fr 1fr auto; }
+      .card:hover, .quick-action:hover, .catalog-item:hover { transform: none; }
+      table.data-table { min-width: 680px; }
+      .input, .select, .textarea, .mini-input { font-size: 16px; }
+      input, select, textarea, button { max-width: 100%; }
+      .modal-layer { padding: 0; align-items: flex-end; }
+      .modal {
+        width: 100%;
+        max-height: 92dvh;
+        border-radius: 20px 20px 0 0;
+        padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+        animation: sheetUp .24s cubic-bezier(.2, .8, .2, 1);
+      }
+      .modal-actions { flex-direction: column-reverse; }
+      .modal-actions .btn { width: 100%; }
+    }
+    @media (hover: none) {
+      .card, .btn, .quick-action, .catalog-item, .data-table tbody tr { transition: none; }
+      .card:hover, .btn:hover:not(:disabled), .quick-action:hover, .catalog-item:hover { transform: none; }
+    }
+    /* Keep loading spinners animating even if OS reduced-motion is enabled */
+    @media (prefers-reduced-motion: reduce) {
+      .login-art::after, .hero-copy, .login-card, .kpi-card, .content, .modal, .toast {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="topProgress" class="top-progress" aria-hidden="true"></div>
+
+  <section id="loginScreen" class="login-screen">
+    <div class="login-art">
+      <div class="brand-lockup">
+        <div class="brand-mark">H</div>
+        <div>HMS Inventory</div>
+      </div>
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="pulse-dot"></span> Live warehouse &amp; hostel stock</span>
+        <h1>Stock control,<br>made clear.</h1>
+        <p>Track every purchase, issue, balance and worker entry with automatic timestamps, interactive analytics and owner-ready PDF reports.</p>
+      </div>
+      <div class="feature-strip">
+        <div class="feature-chip">🛒<strong>Cart-based entries</strong></div>
+        <div class="feature-chip">📊<strong>Interactive charts</strong></div>
+        <div class="feature-chip">📱<strong>Phone-ready UI</strong></div>
+      </div>
+    </div>
+    <div class="login-panel">
+      <form id="loginForm" class="login-card">
+        <div class="login-mobile-brand">
+          <div class="brand-mark">H</div>
+          <div>HMS Inventory</div>
+        </div>
+        <h2>Welcome back</h2>
+        <p>Select your assigned role and enter your private 4-digit PIN.</p>
+        <div class="field">
+          <label for="loginRole">Your role</label>
+          <select id="loginRole" class="select" required>
+            <option value="">Select your role</option>
+            <option value="OWNER">Owner</option>
+            <option value="STOCK_MANAGER">Stock Manager</option>
+            <option value="STOCK_PURCHASER">Stock Purchaser</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="loginPin">Security PIN</label>
+          <input id="loginPin" class="input pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="4-digit security PIN" required>
+        </div>
+        <button id="loginSubmitBtn" class="btn btn-primary btn-block" type="submit">Sign in securely <span>→</span></button>
+        <div class="login-note">PINs are never displayed on this page. Each user receives the dashboard and controls assigned to their role.</div>
+      </form>
+    </div>
+  </section>
+
+  <section id="appShell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand-lockup">
+        <div class="brand-mark">H</div>
+        <div>HMS Inventory</div>
+      </div>
+      <div id="sideUser" class="side-user"></div>
+      <div class="nav-label">Workspace</div>
+      <nav id="navList" class="nav-list"></nav>
+      <div class="side-bottom">
+        <div class="security-note">🔒 Role-based controls are active. Entries use the server's current date and time automatically.</div>
+        <button class="nav-item" type="button" onclick="logout()"><span class="nav-icon">↪</span>Sign out</button>
+      </div>
+    </aside>
+    <div id="sidebarScrim" class="sidebar-scrim hidden" onclick="toggleSidebar(false)"></div>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div class="top-left">
+          <button class="btn btn-ghost icon-btn mobile-menu" type="button" aria-label="Open navigation menu" onclick="toggleSidebar(true)">☰</button>
+          <div class="top-title">
+            <h1 id="topTitle">Dashboard</h1>
+            <p id="topSubtitle">HMS live workspace</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <div class="live-clock"><strong><span class="pulse-dot"></span><span id="clockTime">--:--:--</span></strong><span id="clockDate">Loading date…</span></div>
+          <button id="refreshBtn" class="btn btn-ghost" type="button" onclick="refreshData()">↻ <span class="refresh-text">Refresh</span></button>
+        </div>
+      </header>
+      <main id="mainContent" class="content"></main>
+    </div>
+
+    <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Quick navigation"></nav>
+  </section>
+
+  <div id="chartTooltip" class="chart-tooltip" role="tooltip" aria-hidden="true"></div>
+
+  <div id="modalLayer" class="modal-layer hidden" onclick="handleModalBackdrop(event)">
+    <div id="modalContent" class="modal" role="dialog" aria-modal="true"></div>
+  </div>
+  <div id="spinnerLayer" class="spinner-layer hidden" role="status" aria-live="polite">
+    <div class="loader-card">
+      <div class="orbital-spinner" aria-hidden="true">
+        <div class="orb-ring outer"></div>
+        <div class="orb-ring middle"></div>
+        <div class="orb-core"></div>
+      </div>
+      <strong id="spinnerTitle">Loading HMS</strong>
+      <span id="spinnerText">Please wait a moment…</span>
+      <div class="loader-bar" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script>
+    const NAV_ITEMS = {
+      overview: { label: 'Dashboard', short: 'Home', icon: '⌂', title: 'Dashboard Overview', subtitle: 'Live performance and stock intelligence' },
+      inventory: { label: 'All Inventory Items', short: 'Stock', icon: '▦', title: 'All Inventory Items', subtitle: 'All, low-stock and out-of-stock items' },
+      purchase: { label: 'Purchase Cart', short: 'Buy', icon: '🛒', title: 'Purchase Stock', subtitle: 'Add multiple purchased items and check out once' },
+      issue: { label: 'Use Stock', short: 'Use', icon: '↗', title: 'Use Stock', subtitle: 'Record stock used from the store room' },
+      approvals: { label: 'Purchase Approvals', short: 'Approve', icon: '✓', title: 'Purchase Approvals', subtitle: 'Review purchaser requests before stock is added' },
+      usage: { label: 'View Used Stock', short: 'Usage', icon: '◷', title: 'Used Stock Records', subtitle: 'View used stock and timestamps' },
+      reports: { label: 'Reports', short: 'Reports', icon: '▤', title: 'Reports & PDF', subtitle: 'Complete owner reports with signature columns' },
+      users: { label: 'Users & Roles', short: 'Users', icon: '♙', title: 'Users & Roles', subtitle: 'Create users and automatic role dashboards' }
+    };
+
+    const app = {
+      token: '', user: null, data: null, currentView: 'overview',
+      busy: 0, pendingRequests: 0,
+      inventoryFilter: 'all', inventorySearch: '', catalogSearch: '',
+      purchaseCart: [], issueCart: [],
+      purchaseForm: { supplierName: '', billRef: '', receipt: null, receiptMeta: '' },
+      issueForm: { purpose: '', memberCount: '' },
+      dayKey: '', clockTimer: null, clockFormatters: null,
+      draftTimer: null, draftLoadedUser: '', lastDraftSignature: '',
+      chartFrames: {},
+      chartMeta: {},
+      activeTooltipKey: ''
+    };
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      await init();
+    });
+
+    function chartColors() {
+      const style = getComputedStyle(document.documentElement);
+      const get = (name, fallback) => (style.getPropertyValue(name) || '').trim() || fallback;
+      return {
+        palette: [
+          get('--chart-1', '#0369a1'),
+          get('--chart-2', '#0284c7'),
+          get('--chart-3', '#0d9488'),
+          get('--chart-4', '#d97706'),
+          get('--chart-5', '#4f46e5'),
+          get('--chart-6', '#ea580c'),
+          get('--chart-7', '#db2777')
+        ],
+        primary: get('--chart-1', '#0369a1'),
+        light: get('--chart-2', '#0284c7'),
+        accent: get('--chart-4', '#d97706'),
+        grid: get('--chart-grid', '#e2e8f0'),
+        text: get('--chart-text', '#64748b'),
+        ink: get('--ink', '#0f172a'),
+        surface: get('--surface', '#ffffff')
+      };
+    }
+
+    function prefersReducedMotion() {
+      return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    async function init() {
+      document.getElementById('loginPin').addEventListener('input', event => {
+        event.target.value = event.target.value.replace(/\D/g, '').slice(0, 4);
+      });
+      document.getElementById('loginForm').addEventListener('submit', handleLogin);
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        hideChartTooltip();
+        if (!document.getElementById('modalLayer').classList.contains('hidden')) {
+          closeModal();
+        } else if (document.getElementById('sidebar').classList.contains('open')) {
+          toggleSidebar(false);
+        }
+      });
+      document.addEventListener('pointerdown', event => {
+        if (!event.target.closest('canvas.chart')) {
+          hideChartTooltip();
+        }
+      });
+      window.addEventListener('scroll', hideChartTooltip, { passive: true });
+      window.addEventListener('resize', debounce(() => {
+        hideChartTooltip();
+        drawCurrentCharts(false);
+      }, 160));
+      await loadLoginRoles();
+    }
+
+    async function loadLoginRoles() {
+      try {
+        const roles = await runApi('GET_LOGIN_ROLES', {}, 'Preparing login');
+        const select = document.getElementById('loginRole');
+        select.innerHTML = '<option value="">Select your role</option>' + roles.map(role =>
+          `<option value="${escapeHtml(role.value)}">${escapeHtml(role.label)}</option>`
+        ).join('');
+      } catch (error) {
+        showToast('Could not open login', error.message, 'error');
+        document.getElementById('loginRole').innerHTML = '<option value="">Setup required</option>';
+      }
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const role = document.getElementById('loginRole').value;
+      const pin = document.getElementById('loginPin').value;
+      if (!role || !/^\d{4}$/.test(pin)) {
+        showToast('Check login', 'Select a role and enter exactly 4 digits.', 'error');
+        return;
+      }
+      const btn = document.getElementById('loginSubmitBtn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="btn-spinner"></span> Signing in…';
+      try {
+        const result = await runApi('VERIFY_PIN', { role, pin, returnDashboard: true }, 'Verifying PIN');
+        document.getElementById('loginPin').value = '';
+        if (!result.authenticated) {
+          showToast('Login failed', result.message || 'Invalid role or PIN.', 'error');
+          return;
+        }
+        app.token = result.token;
+        app.user = result.user;
+        app.dayKey = result.today.dayKey;
+        if (result.dashboard) applyDashboardData(result.dashboard);
+        else await loadDashboard(false);
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('hidden');
+        startClock();
+        showToast('Welcome, ' + app.user.name, 'Your ' + roleLabel(app.user.role) + ' dashboard is ready.', 'success');
+      } catch (error) {
+        showToast('Login error', error.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    async function loadDashboard(forceFresh = false) {
+      const data = await runApi('GET_INITIAL_DATA', { forceFresh }, forceFresh ? 'Refreshing dashboard' : 'Loading dashboard');
+      applyDashboardData(data);
+    }
+
+    function applyDashboardData(data) {
+      if (!data || !data.session) throw new Error('The dashboard response is incomplete.');
+      app.data = data;
+      app.user = data.session;
+      app.dayKey = data.today.dayKey;
+      if (app.draftLoadedUser !== data.session.userId) {
+        const drafts = data.drafts || {};
+        app.purchaseCart = (Array.isArray(drafts.purchaseCart) ? drafts.purchaseCart : []).map(line => ({
+          ...line,
+          totalCost: toNumber(line.totalCost) > 0
+            ? round2(line.totalCost)
+            : round2(toNumber(line.qty) * toNumber(line.unitCost))
+        }));
+        app.issueCart = Array.isArray(drafts.issueCart) ? drafts.issueCart : [];
+        app.purchaseForm = Object.assign({ supplierName: '', billRef: '', receipt: null, receiptMeta: '' }, drafts.purchaseForm || {});
+        app.issueForm = Object.assign({ purpose: '', memberCount: '' }, drafts.issueForm || {});
+        app.draftLoadedUser = data.session.userId;
+        app.lastDraftSignature = draftSignature();
+      }
+      if (!app.user.permissions.includes(app.currentView)) app.currentView = 'overview';
+      buildShell();
+      renderView();
+    }
+
+    function applyMutationDashboard(result) {
+      if (!result || !result.dashboard) return false;
+      applyDashboardData(result.dashboard);
+      return true;
+    }
+
+    function buildShell() {
+      document.getElementById('sideUser').innerHTML = `
+        <strong>${escapeHtml(app.user.name)}</strong>
+        <span><span class="pulse-dot"></span>${escapeHtml(app.user.roleLabel || roleLabel(app.user.role))} · ${escapeHtml(app.user.userId)}</span>`;
+      document.getElementById('navList').innerHTML = app.user.permissions.map(key => {
+        const item = NAV_ITEMS[key];
+        if (!item) return '';
+        const count = key === 'approvals' ? toNumber(app.data.pendingApprovalCount) : 0;
+        return `<button type="button" class="nav-item ${app.currentView === key ? 'active' : ''}" onclick="navigate('${key}')">
+          <span class="nav-icon">${item.icon}</span>${escapeHtml(item.label)}${count ? `<span class="badge low" style="margin-left:auto">${count}</span>` : ''}
+        </button>`;
+      }).join('');
+
+      const bottomNav = document.getElementById('mobileBottomNav');
+      if (bottomNav) {
+        bottomNav.innerHTML = app.user.permissions.slice(0, 5).map(key => {
+          const item = NAV_ITEMS[key];
+          if (!item) return '';
+          const count = key === 'approvals' ? toNumber(app.data.pendingApprovalCount) : 0;
+          return `<button type="button" class="bnav-item ${app.currentView === key ? 'active' : ''}" onclick="navigate('${key}')">
+            <span class="bnav-icon">${item.icon}</span>
+            <span>${escapeHtml(item.short || item.label)}</span>
+            ${count ? `<span class="bnav-badge">${count}</span>` : ''}
+          </button>`;
+        }).join('');
+      }
+    }
+
+    function navigate(view) {
+      if (!app.user.permissions.includes(view)) return;
+      captureOpenFormValues();
+      hideChartTooltip();
+      cancelChartFrames();
+      app.currentView = view;
+      app.catalogSearch = '';
+      buildShell();
+      renderView();
+      toggleSidebar(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderView() {
+      const meta = NAV_ITEMS[app.currentView] || NAV_ITEMS.overview;
+      const ownerHome = app.currentView === 'overview' && app.user.role === 'OWNER';
+      document.getElementById('topTitle').textContent = ownerHome ? 'Owner Control Dashboard' : meta.title;
+      document.getElementById('topSubtitle').textContent = ownerHome
+        ? 'View stock and usage, manage reports, users and analytics'
+        : meta.subtitle;
+      const renderers = {
+        overview: renderOverview,
+        inventory: renderInventory,
+        purchase: renderPurchase,
+        issue: renderIssue,
+        approvals: renderApprovals,
+        usage: renderUsageLogs,
+        reports: renderReports,
+        users: renderUsers
+      };
+      document.getElementById('mainContent').innerHTML = (renderers[app.currentView] || renderOverview)();
+      if (app.currentView === 'overview') {
+        requestAnimationFrame(() => {
+          animateKpis();
+          drawCurrentCharts(true);
+        });
+      }
+    }
+
+    function renderOverview() {
+      const k = app.data.kpis;
+      const isOwner = app.user.role === 'OWNER';
+      const canPurchase = app.user.permissions.includes('purchase');
+      const canIssue = app.user.permissions.includes('issue');
+      const canAddItem = ['STOCK_MANAGER', 'STOCK_PURCHASER'].includes(app.user.role);
+      const low = app.data.inventory.filter(item => item.isLowStock).slice(0, 8);
+      const fourth = isOwner ? k.activeUsers : k.monthlyExpenditure;
+      const fourthFormat = isOwner ? 'number' : 'money';
+      const fourthLabel = isOwner ? 'Active users' : 'This month purchases';
+      const fourthMeta = isOwner ? 'Role access enabled' : 'Current month only';
+      const dashboardActions = isOwner
+        ? '<button class="btn btn-secondary" onclick="navigate(\'inventory\')">▦ View stock & bills</button><button class="btn btn-primary" onclick="navigate(\'usage\')">◷ View used stock</button>'
+        : (canAddItem ? '<button class="btn btn-secondary" onclick="openAddItemModal()">＋ Add new item</button>' : '') +
+          (canPurchase ? '<button class="btn btn-primary" onclick="navigate(\'purchase\')">🛒 New purchase</button>' : '');
+
+      return `
+        <div class="page-head">
+          <div><h2>${isOwner ? 'Owner Control Dashboard' : 'Hello, ' + escapeHtml(firstName(app.user.name))}</h2><p>${overviewMessage()}</p></div>
+          <div class="head-actions">${dashboardActions}</div>
+        </div>
+        <section class="grid kpi-grid">
+          ${kpiCard('▦', 'Total inventory items', k.totalItems, 'number', 'Master item catalogue', '#e0f2fe', 0)}
+          ${kpiCard('!', 'Low-stock items', k.lowStockCount, 'number', 'At or below minimum', '#fef3c7', 1)}
+          ${kpiCard('×', 'Out-of-stock items', k.outOfStockCount, 'number', 'Needs immediate attention', '#fee2e2', 2)}
+          ${kpiCard(isOwner ? '♙' : '₹', fourthLabel, fourth, fourthFormat, fourthMeta, '#e0e7ff', 3)}
+          ${isOwner ? kpiCard('↗', 'Quantity issued', k.usedQty, 'number', 'All recorded used stock', '#ccfbf1', 4) : ''}
+          ${isOwner ? kpiCard('₹', 'Purchase value', k.allTimeExpenditure, 'money', 'All recorded purchases', '#ede9fe', 5) : ''}
+        </section>
+        <section class="grid dashboard-grid">
+          <div class="grid">
+            <div class="card">
+              <div class="card-head"><div><h3>Purchase trend</h3><p>Last 7 days · hover or tap points for details</p></div><span class="badge role"><span class="pulse-dot"></span> ${isOwner ? 'Owner analytics' : 'Live'}</span></div>
+              <div class="chart-wrap"><canvas id="dailySpendChart" class="chart"></canvas></div>
+            </div>
+            <div class="grid two-col">
+              <div class="card"><div class="card-head"><div><h3>Current stock by category</h3><p>Hover or tap bars for exact totals</p></div></div><div class="chart-wrap"><canvas id="stockCategoryChart" class="chart"></canvas></div></div>
+              <div class="card"><div class="card-head"><div><h3>${isOwner ? 'Purchases by worker role' : 'Monthly spend by category'}</h3><p>${isOwner ? 'Tap or hover slices for share' : 'Current month only'}</p></div></div><div class="chart-wrap doughnut"><canvas id="secondaryChart" class="chart"></canvas></div></div>
+            </div>
+            ${isOwner ? '<div class="card"><div class="card-head"><div><h3>Stock usage trend</h3><p>Last 7 days · hover or tap points for details</p></div><span class="badge role">Owner analytics</span></div><div class="chart-wrap"><canvas id="dailyUsageChart" class="chart"></canvas></div></div>' : ''}
+          </div>
+          <div class="grid">
+            <div class="card">
+              <div class="card-head"><div><h3>Quick controls</h3><p>Controls available to your role</p></div></div>
+              <div class="quick-grid">
+                <button class="quick-action" onclick="navigate('inventory')"><span class="bubble">▦</span><span><strong>${isOwner ? 'Stock & Purchase Bills' : 'All Inventory Items'}</strong><span>${isOwner ? 'View available stock and uploaded bills' : 'View all, low and out-of-stock items'}</span></span></button>
+                ${canPurchase ? '<button class="quick-action" onclick="navigate(\'purchase\')"><span class="bubble">🛒</span><span><strong>Purchase Cart</strong><span>Add many items and submit one batch</span></span></button>' : ''}
+                ${canIssue ? '<button class="quick-action" onclick="navigate(\'issue\')"><span class="bubble">↗</span><span><strong>Use Stock</strong><span>Record used stock with timestamp</span></span></button>' : ''}
+                ${app.user.permissions.includes('approvals') ? `<button class="quick-action" onclick="navigate('approvals')"><span class="bubble">✓</span><span><strong>Purchase Approvals</strong><span>${toNumber(app.data.pendingApprovalCount)} request(s) waiting</span></span></button>` : ''}
+                ${isOwner ? '<button class="quick-action" onclick="navigate(\'usage\')"><span class="bubble">◷</span><span><strong>View Used Stock</strong><span>Usage records with timestamps and member counts</span></span></button>' : ''}
+                ${isOwner ? '<button class="quick-action" onclick="navigate(\'reports\')"><span class="bubble">▤</span><span><strong>Owner PDF Report</strong><span>Stock, purchases, usage and signatures</span></span></button>' : ''}
+                ${isOwner ? '<button class="quick-action" onclick="navigate(\'users\')"><span class="bubble">♙</span><span><strong>Users & Roles</strong><span>Create manager and purchaser dashboards</span></span></button>' : ''}
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><h3>Stock attention</h3><p>${low.length ? low.length + ' priority item(s) shown' : 'Everything is healthy'}</p></div></div>
+              <div class="stock-alerts">${low.length ? low.map(item => `
+                <div class="alert-row"><div><strong>${escapeHtml(item.name)}</strong><div style="font-size:10px;color:var(--warn-ink);margin-top:2px">Minimum: ${formatNumber(item.min)} ${escapeHtml(item.unit)}</div></div><span>${formatNumber(item.currentBalance)} ${escapeHtml(item.unit)}</span></div>
+              `).join('') : emptyCompact('✓', 'No low-stock items')}</div>
+            </div>
+          </div>
+        </section>`;
+    }
+
+    function renderInventory() {
+      const isOwner = app.user.role === 'OWNER';
+      const canAdd = ['STOCK_MANAGER', 'STOCK_PURCHASER'].includes(app.user.role);
+      const canBuy = app.user.permissions.includes('purchase');
+      const canIssue = app.user.permissions.includes('issue');
+      const items = filteredInventory();
+      return `
+        <div class="page-head">
+          <div><h2>${isOwner ? 'Stock View & Purchase Bills' : 'All Inventory Items'}</h2><p>${isOwner ? 'View current inventory and bills uploaded by the Stock Manager or Stock Purchaser.' : 'The Add Item control is placed here. Filter the complete catalogue by stock status.'}</p></div>
+          <div class="head-actions">${canAdd ? '<button class="btn btn-primary" onclick="openAddItemModal()">＋ Add new item</button>' : ''}</div>
+        </div>
+        <div class="card">
+          <div class="toolbar">
+            <div class="search-box"><input class="input" value="${escapeHtml(app.inventorySearch)}" placeholder="Search item, category or ID" oninput="setInventorySearch(this.value)"></div>
+            <div class="segments">
+              ${segmentButton('all', 'All items', app.data.inventory.length)}
+              ${segmentButton('low', 'Low stock', app.data.inventory.filter(i => i.isLowStock).length)}
+              ${segmentButton('out', 'Out of stock', app.data.inventory.filter(i => i.isOutOfStock).length)}
+            </div>
+          </div>
+          <div id="inventoryTableWrap">${inventoryTable(items, canBuy, canIssue)}</div>
+        </div>
+        ${isOwner ? `<div class="card" style="margin-top:18px"><div class="card-head"><div><h3>Uploaded Purchase Bills</h3><p>Bills submitted by Stock Managers and Stock Purchasers</p></div><span class="badge role">${ownerBillBatchCount(app.data.purchases, app.data.purchaseRequests)} purchase record(s)</span></div>${ownerPurchaseBillsTable(app.data.purchases, app.data.purchaseRequests)}</div>` : ''}`;
+    }
+
+    function inventoryTable(items, canBuy, canIssue) {
+      if (!items.length) return emptyState('⌕', 'No matching inventory items', 'Try another search or stock filter.');
+      return `<div class="table-shell"><table class="data-table"><thead><tr>
+        <th>Item</th><th>Category</th><th>Purchased</th><th>Used</th><th>Current balance</th><th>Minimum</th><th>Status</th><th>Actions</th>
+      </tr></thead><tbody>${items.map(item => `<tr>
+        <td><div class="item-name"><span class="item-avatar">${escapeHtml(initials(item.name))}</span><span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.id)} · ${escapeHtml(item.unit)}</small></span></div></td>
+        <td>${escapeHtml(item.category)}</td><td>${formatNumber(item.totalIn)} ${escapeHtml(item.unit)}</td><td>${formatNumber(item.totalOut)} ${escapeHtml(item.unit)}</td>
+        <td><strong>${formatNumber(item.currentBalance)} ${escapeHtml(item.unit)}</strong></td><td>${formatNumber(item.min)} ${escapeHtml(item.unit)}</td><td>${stockBadge(item)}</td>
+        <td><div class="row-actions">${canBuy ? `<button class="btn btn-secondary btn-sm" onclick="quickAdd('${item.id}','purchase')">＋ Buy</button>` : ''}${canIssue ? `<button class="btn btn-ghost btn-sm" ${item.currentBalance <= 0 ? 'disabled' : ''} onclick="quickAdd('${item.id}','issue')">↗ Use</button>` : ''}</div></td>
+      </tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function renderPurchase() {
+      const items = catalogItems();
+      const total = purchaseCartTotal();
+      return `
+        <div class="page-head"><div><h2>Purchase Stock</h2><p>Enter the bill details and add all purchased items in one combined table.</p></div></div>
+        <div class="grid workspace-grid">
+          <div class="card">
+            <div class="card-head"><div><h3>Bill information and items</h3><p>One purchase batch and one final server timestamp</p></div></div>
+            <div class="form-grid">
+              <div class="field"><label>Supplier name</label><input id="supplierName" class="input" value="${escapeHtml(app.purchaseForm.supplierName)}" placeholder="Example: Metro Wholesale" oninput="app.purchaseForm.supplierName=this.value;scheduleDraftSave()"></div>
+              <div class="field"><label>Bill / invoice reference</label><input id="billRef" class="input" value="${escapeHtml(app.purchaseForm.billRef)}" placeholder="Example: INV-4821" oninput="app.purchaseForm.billRef=this.value;scheduleDraftSave()"></div>
+              <div class="field full-span"><label>Bill photo — compressed below 20 KB</label><label class="upload-zone" id="receiptUploadZone"><input id="receiptFile" type="file" accept="image/*" onchange="handleReceiptFile(this.files[0])"><span style="font-size:26px">📷</span><span><strong id="receiptMetaLabel">${app.purchaseForm.receiptMeta ? escapeHtml(app.purchaseForm.receiptMeta) : 'Choose or capture the bill photo'}</strong><small id="receiptStatusLabel" class="${app.purchaseForm.receipt ? 'receipt-ready' : ''}">${app.purchaseForm.receipt ? 'Ready for Google Drive' : 'JPG or PNG'}</small></span></label></div>
+            </div>
+            <div class="toolbar" style="margin-top:20px"><div class="search-box"><input class="input" value="${escapeHtml(app.catalogSearch)}" placeholder="Search items" oninput="setCatalogSearch(this.value)"></div><span class="badge role">${items.length} items</span></div>
+            <div id="catalogWrap">${purchaseItemTable(items)}</div>
+          </div>
+          <div class="card sticky-card">
+            <div class="card-head"><div><h3>Purchase cart</h3><p id="purchaseCartCountText">${app.purchaseCart.length} line item(s)</p></div><span id="purchaseCartBadge" class="badge role">🛒 ${app.purchaseCart.length}</span></div>
+            <div id="purchaseCartWrap">${renderPurchaseCart()}</div>
+            <div class="cart-summary"><div class="summary-row"><span>Cart lines</span><strong id="purchaseCartLineCount">${app.purchaseCart.length}</strong></div><div class="summary-row total"><span>Purchase total</span><strong id="purchaseCartTotal">${money(total)}</strong></div></div>
+            <button id="purchasePreviewBtn" class="btn btn-primary btn-block" ${app.purchaseCart.length ? '' : 'disabled'} onclick="previewPurchase()">Preview purchase →</button>
+          </div>
+        </div>
+        ${app.user.role === 'STOCK_PURCHASER' ? renderMyPurchaseRequests() : ''}`;
+    }
+
+    function purchaseItemTable(items) {
+      if (!items.length) return emptyState('⌕', 'No matching items', 'Try another search.');
+      return `<div class="table-shell" style="max-height:470px"><table class="data-table"><thead><tr><th>Item</th><th>Category</th><th>Available</th><th>Add</th></tr></thead><tbody>${items.map(item => {
+        const inCart = app.purchaseCart.some(line => line.itemId === item.id);
+        return `<tr><td><strong>${escapeHtml(item.name)}</strong><br><small>${escapeHtml(item.unit)}</small></td><td>${escapeHtml(item.category)}</td><td>${formatNumber(item.currentBalance)} ${escapeHtml(item.unit)}</td><td><button class="btn ${inCart ? 'btn-ghost' : 'btn-secondary'} btn-sm" ${inCart ? 'disabled' : ''} onclick="quickAdd('${item.id}','purchase')">${inCart ? '✓ Added' : '+ Add'}</button></td></tr>`;
+      }).join('')}</tbody></table></div>`;
+    }
+
+    function renderMyPurchaseRequests() {
+      const requests = (app.data.purchaseRequests || []).slice(0, 12);
+      if (!requests.length) return '';
+      return `<div class="card" style="margin-top:18px"><div class="card-head"><div><h3>My purchase requests</h3><p>Track Stock Manager approval status</p></div></div>${purchaseRequestsTable(requests, false)}</div>`;
+    }
+
+    function renderApprovals() {
+      const requests = app.data.purchaseRequests || [];
+      const pending = requests.filter(request => request.status === 'PENDING');
+      const reviewed = requests.filter(request => request.status !== 'PENDING').slice(0, 40);
+      return `
+        <div class="page-head"><div><h2>Purchase Approvals</h2><p>Review Stock Purchaser requests. Stock is added only after approval.</p></div><div class="head-actions"><span class="badge ${pending.length ? 'low' : 'ok'}">${pending.length} pending</span></div></div>
+        <div class="card"><div class="card-head"><div><h3>Waiting for approval</h3><p>Check quantities, costs, supplier and bill before approving</p></div></div>${purchaseRequestsTable(pending, true)}</div>
+        <div class="card" style="margin-top:18px"><div class="card-head"><div><h3>Recently reviewed</h3><p>Approved and rejected purchase requests</p></div></div>${purchaseRequestsTable(reviewed, false)}</div>`;
+    }
+
+    function purchaseRequestsTable(requests, canReview) {
+      if (!requests.length) return emptyState('✓', canReview ? 'No pending requests' : 'No reviewed requests', canReview ? 'New purchaser requests will appear here.' : 'Reviewed requests will appear here.');
+      return `<div class="table-shell"><table class="data-table"><thead><tr><th>Request</th><th>Submitted</th><th>Purchaser</th><th>Supplier</th><th>Items</th><th>Total</th><th>Bill</th><th>Status</th>${canReview ? '<th>Decision</th>' : ''}</tr></thead><tbody>${requests.map(request => {
+        const billHref = safeUrl(request.receiptUrl);
+        return `<tr>
+          <td><strong>${escapeHtml(request.requestId)}</strong></td>
+          <td>${escapeHtml(request.submittedAt)}</td>
+          <td>${escapeHtml(request.requestedBy)}<br><small>${escapeHtml(request.requestedById)}</small></td>
+          <td>${escapeHtml(request.supplier)}<br><small>${escapeHtml(request.billRef || '-')}</small></td>
+          <td>${requestItemsSummary(request.items)}</td>
+          <td><strong>${money(request.total)}</strong></td>
+          <td>${billHref ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(billHref)}" target="_blank" rel="noopener noreferrer">View bill ↗</a>` : '-'}</td>
+          <td>${requestStatusBadge(request.status)}${request.reviewedBy ? `<br><small>${escapeHtml(request.reviewedBy)} · ${escapeHtml(request.reviewedAt)}</small>` : ''}</td>
+          ${canReview ? `<td><div class="row-actions"><button class="btn btn-primary btn-sm" onclick="approvePurchaseRequest('${escapeHtml(request.requestId)}')">Approve</button><button class="btn btn-danger btn-sm" onclick="rejectPurchaseRequest('${escapeHtml(request.requestId)}')">Reject</button></div></td>` : ''}
+        </tr>`;
+      }).join('')}</tbody></table></div>`;
+    }
+
+    function requestItemsSummary(items) {
+      const rows = Array.isArray(items) ? items : [];
+      return rows.map(item => `<div style="white-space:nowrap"><strong>${escapeHtml(item.name)}</strong> · ${formatNumber(item.qty)} ${escapeHtml(item.unit)} · Total ${money(item.total)}</div>`).join('') || '-';
+    }
+
+    function requestStatusBadge(status) {
+      if (status === 'APPROVED') return '<span class="badge ok">● Approved</span>';
+      if (status === 'REJECTED') return '<span class="badge out">● Rejected</span>';
+      if (status === 'DIRECT') return '<span class="badge role">● Direct entry</span>';
+      return '<span class="badge low">● Pending</span>';
+    }
+
+    function approvePurchaseRequest(requestId) {
+      openConfirmModal(
+        'Approve purchase request',
+        'Add all items from ' + requestId + ' to inventory?',
+        'Approve & add stock',
+        'btn-primary',
+        async () => {
+          try {
+            const result = await runApi('APPROVE_PURCHASE_REQUEST', { requestId, returnDashboard: true }, 'Approving purchase request');
+            applyMutationDashboard(result);
+            showToast('Purchase approved', result.message + ' Batch: ' + result.batchId, 'success');
+          } catch (error) {
+            showToast('Approval failed', error.message, 'error');
+          }
+        }
+      );
+    }
+
+    function rejectPurchaseRequest(requestId) {
+      openModal(`
+        <div class="modal-head"><div><h3>Reject purchase request</h3><p>${escapeHtml(requestId)}</p></div><button class="btn btn-ghost icon-btn" type="button" aria-label="Close modal" onclick="closeModal()">×</button></div>
+        <form onsubmit="submitRejectRequest(event,'${escapeHtml(requestId)}')">
+          <div class="field"><label for="rejectNote">Reason (optional)</label><textarea id="rejectNote" class="textarea" maxlength="250" placeholder="Add a short note for the purchaser"></textarea></div>
+          <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button><button type="submit" class="btn btn-danger">Reject request</button></div>
+        </form>
+      `);
+    }
+
+    async function submitRejectRequest(event, requestId) {
+      event.preventDefault();
+      const note = document.getElementById('rejectNote')?.value || '';
+      closeModal();
+      try {
+        const result = await runApi('REJECT_PURCHASE_REQUEST', { requestId, note, returnDashboard: true }, 'Rejecting purchase request');
+        applyMutationDashboard(result);
+        showToast('Purchase rejected', result.message, 'success');
+      } catch (error) {
+        showToast('Rejection failed', error.message, 'error');
+      }
+    }
+
+    function renderIssue() {
+      const items = catalogItems().filter(item => item.currentBalance > 0);
+      return `
+        <div class="page-head"><div><h2>Use Stock</h2><p>Select the meal, enter the member count and choose available stock.</p></div></div>
+        <div class="grid workspace-grid">
+          <div class="card">
+            <div class="card-head"><div><h3>Usage information and available stock</h3><p>Member count is recorded for reporting only</p></div></div>
+            <div class="form-grid">
+              <div class="field"><label>Purpose</label><select id="issuePurpose" class="select" required onchange="app.issueForm.purpose=this.value;scheduleDraftSave()"><option value="">Select purpose</option>${['BREAKFAST','LUNCH','DINNER','OTHER'].map(value => `<option value="${value}" ${app.issueForm.purpose === value ? 'selected' : ''}>${value.charAt(0) + value.slice(1).toLowerCase()}</option>`).join('')}</select></div>
+              <div class="field"><label>Number of members</label><input id="issueMemberCount" class="input" type="number" min="1" step="1" value="${escapeHtml(app.issueForm.memberCount)}" placeholder="Example: 120" oninput="app.issueForm.memberCount=this.value;scheduleDraftSave()"></div>
+            </div>
+            <div class="toolbar" style="margin-top:20px"><div class="search-box"><input class="input" value="${escapeHtml(app.catalogSearch)}" placeholder="Search available stock" oninput="setCatalogSearch(this.value)"></div><span class="badge role">${items.length} available</span></div>
+            <div id="catalogWrap">${issueItemTable(items)}</div>
+          </div>
+          <div class="card sticky-card">
+            <div class="card-head"><div><h3>Use stock cart</h3><p id="issueCartCountText">${app.issueCart.length} line item(s)</p></div><span id="issueCartBadge" class="badge role">↗ ${app.issueCart.length}</span></div>
+            <div id="issueCartWrap">${renderIssueCart()}</div>
+            <div class="cart-summary"><div class="summary-row total" style="border-top:0;margin-top:0;padding-top:0"><span>Total quantity</span><strong id="issueCartTotal">${formatNumber(app.issueCart.reduce((sum,line)=>sum+toNumber(line.qty),0))}</strong></div></div>
+            <button id="issuePreviewBtn" class="btn btn-primary btn-block" ${app.issueCart.length ? '' : 'disabled'} onclick="previewUseStock()">Preview used stock →</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:18px"><div class="card-head"><div><h3>Usage logs</h3><p>Issued stock with final timestamp, purpose and members</p></div></div>${activityUsageTable(app.data.usage)}</div>`;
+    }
+
+    function issueItemTable(items) {
+      if (!items.length) return emptyState('⌕', 'No available stock', 'No matching in-stock items were found.');
+      return `<div class="table-shell" style="max-height:420px"><table class="data-table"><thead><tr><th>Item</th><th>Available</th><th>Status</th><th>Add</th></tr></thead><tbody>${items.map(item => {
+        const inCart = app.issueCart.some(line => line.itemId === item.id);
+        return `<tr><td><strong>${escapeHtml(item.name)}</strong><br><small>${escapeHtml(item.category)}</small></td><td>${formatNumber(item.currentBalance)} ${escapeHtml(item.unit)}</td><td>${stockBadge(item)}</td><td><button class="btn ${inCart ? 'btn-ghost' : 'btn-secondary'} btn-sm" ${inCart ? 'disabled' : ''} onclick="quickAdd('${item.id}','issue')">${inCart ? '✓ Added' : '+ Select'}</button></td></tr>`;
+      }).join('')}</tbody></table></div>`;
+    }
+
+    function renderUsageLogs() {
+      const total = app.data.usage.reduce((sum, row) => sum + toNumber(row.qty), 0);
+      return `<div class="page-head"><div><h2>Used Stock Records</h2><p>Complete visible usage history with timestamps and member counts.</p></div><div class="head-actions"><button class="btn btn-secondary" onclick="navigate('inventory')">▦ View available stock</button></div></div><div class="card"><div class="card-head"><div><h3>Usage logs</h3><p>${app.data.usage.length} recorded line(s)</p></div><span class="badge role">Used quantity sum: ${formatNumber(total)}</span></div>${activityUsageTable(app.data.usage)}</div>`;
+    }
+
+    function renderReports() {
+      const purchases = app.data.purchases;
+      const usage = app.data.usage;
+      const purchaseQty = purchases.reduce((sum, row) => sum + toNumber(row.qty), 0);
+      const purchaseCost = purchases.reduce((sum, row) => sum + toNumber(row.totalAmount), 0);
+      const usageQty = usage.reduce((sum, row) => sum + toNumber(row.qty), 0);
+      const availableQty = app.data.inventory.reduce((sum, row) => sum + Math.max(0, toNumber(row.currentBalance)), 0);
+      return `
+        <div class="page-head"><div><h2>Reports</h2><p>Purchased stock, used stock and available stock.</p></div><div class="head-actions"><button class="btn btn-secondary" onclick="exportReportCsv()">↓ Export CSV</button><button class="btn btn-primary" onclick="generatePdfReport()">📄 Generate PDF</button></div></div>
+        <div class="grid">
+          <div class="card"><div class="card-head"><div><h3>1. Purchased stock</h3><p>${purchases.length} purchase line(s)</p></div><span class="badge role">Qty: ${formatNumber(purchaseQty)} · Sum: ${money(purchaseCost)}</span></div>${reportPurchaseTable(purchases)}</div>
+          <div class="card"><div class="card-head"><div><h3>2. Used stock</h3><p>${usage.length} usage line(s)</p></div><span class="badge role">Used sum: ${formatNumber(usageQty)}</span></div>${activityUsageTable(usage)}</div>
+          <div class="card"><div class="card-head"><div><h3>3. Available stock</h3><p>${app.data.inventory.length} inventory item(s)</p></div><span class="badge role">Available sum: ${formatNumber(availableQty)}</span></div>${reportAvailableTable(app.data.inventory)}</div>
+        </div>
+      `;
+    }
+
+    function exportReportCsv() {
+      const rows = [['Section', 'Timestamp / ID', 'Batch / Category', 'Item', 'Qty', 'Total / Balance', 'Details', 'Entered By']];
+      (app.data.purchases || []).forEach(row => {
+        rows.push(['Purchase', row.timestamp, row.batchId, row.itemName, row.qty, row.totalAmount, row.supplier + (row.billRef ? ' (' + row.billRef + ')' : ''), row.enteredBy]);
+      });
+      (app.data.usage || []).forEach(row => {
+        rows.push(['Used Stock', row.timestamp, row.batchId, row.itemName, row.qty, '', row.purpose + ' (' + row.memberCount + ' members)', row.enteredBy]);
+      });
+      (app.data.inventory || []).forEach(row => {
+        rows.push(['Available Stock', row.id, row.category, row.name, row.unit, row.currentBalance, 'In: ' + row.totalIn + ' / Out: ' + row.totalOut, '']);
+      });
+      const csv = '\ufeff' + rows.map(row => row.map(cell => '"' + String(cell ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'hms-stock-report-' + (app.dayKey || 'export') + '.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported', 'Stock report downloaded.', 'success');
+    }
+
+    function reportPurchaseTable(rows) {
+      if (!rows.length) return emptyState('🛒', 'No purchased stock', 'Purchase entries will appear here.');
+      return `<div class="table-shell" style="max-height:480px"><table class="data-table"><thead><tr><th>Timestamp</th><th>Batch</th><th>Item</th><th>Qty</th><th>Total cost</th><th>Supplier / Bill</th><th>Entered by</th><th>Bill photo</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escapeHtml(row.timestamp)}</td><td>${escapeHtml(row.batchId)}</td><td>${escapeHtml(row.itemName)}</td><td>${formatNumber(row.qty)}</td><td><strong>${money(row.totalAmount)}</strong></td><td>${escapeHtml(row.supplier)}<br><small>${escapeHtml(row.billRef || '-')}</small></td><td>${escapeHtml(row.enteredBy)}<br><span class="badge role">${escapeHtml(roleLabel(row.enteredByRole))}</span></td><td>${row.receiptUrl ? `<button class="btn btn-ghost btn-sm" onclick="viewPurchaseBill('${escapeHtml(row.txnId)}')">View bill ↗</button>` : '<span class="badge">Not uploaded</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function ownerBillBatches(rows, requests) {
+      const batches = {};
+      const recordedRequestIds = new Set();
+      (rows || []).forEach(row => {
+        const key = row.batchId || row.txnId;
+        if (row.requestId) recordedRequestIds.add(row.requestId);
+        if (!batches[key]) {
+          batches[key] = {
+            batchId: key,
+            timestamp: row.timestamp,
+            supplier: row.supplier,
+            billRef: row.billRef,
+            enteredBy: row.enteredBy,
+            enteredByRole: row.enteredByRole,
+            approvedBy: row.approvedBy,
+            status: row.requestId ? 'APPROVED' : 'DIRECT',
+            total: 0,
+            items: [],
+            receiptTxnId: '',
+            receiptRequestId: ''
+          };
+        }
+        batches[key].total += toNumber(row.totalAmount);
+        if (!batches[key].items.includes(row.itemName)) batches[key].items.push(row.itemName);
+        if (row.receiptUrl && !batches[key].receiptTxnId) batches[key].receiptTxnId = row.txnId;
+      });
+
+      (requests || []).forEach(request => {
+        if (recordedRequestIds.has(request.requestId)) return;
+        const key = request.requestId;
+        batches[key] = {
+          batchId: key,
+          timestamp: request.submittedAt,
+          supplier: request.supplier,
+          billRef: request.billRef,
+          enteredBy: request.requestedBy,
+          enteredByRole: request.requestedByRole,
+          approvedBy: request.reviewedBy,
+          status: request.status,
+          total: toNumber(request.total),
+          items: (request.items || []).map(item => item.name),
+          receiptTxnId: '',
+          receiptRequestId: request.receiptUrl ? request.requestId : ''
+        };
+      });
+      return Object.values(batches);
+    }
+
+    function ownerBillBatchCount(rows, requests) {
+      return ownerBillBatches(rows, requests).length;
+    }
+
+    function ownerPurchaseBillsTable(rows, requests) {
+      const batches = ownerBillBatches(rows, requests);
+      if (!batches.length) return emptyState('🧾', 'No purchase bills yet', 'Uploaded bills will appear here after a purchase is recorded.');
+      return `<div class="table-shell" style="max-height:480px"><table class="data-table"><thead><tr><th>Date</th><th>Supplier / Reference</th><th>Items</th><th>Total</th><th>Uploaded by</th><th>Status</th><th>Approved by</th><th>Bill</th></tr></thead><tbody>${batches.map(batch => `<tr>
+        <td>${escapeHtml(batch.timestamp)}</td>
+        <td>${escapeHtml(batch.supplier)}<br><small>${escapeHtml(batch.billRef || '-')}</small></td>
+        <td>${escapeHtml(batch.items.join(', '))}</td>
+        <td><strong>${money(batch.total)}</strong></td>
+        <td>${escapeHtml(batch.enteredBy)}<br><span class="badge role">${escapeHtml(roleLabel(batch.enteredByRole))}</span></td>
+        <td>${requestStatusBadge(batch.status)}</td>
+        <td>${escapeHtml(batch.approvedBy || (batch.status === 'DIRECT' ? 'Direct entry' : '-'))}</td>
+        <td>${batch.receiptTxnId ? `<button class="btn btn-primary btn-sm" onclick="viewPurchaseBill('${escapeHtml(batch.receiptTxnId)}','')">View bill ↗</button>` : (batch.receiptRequestId ? `<button class="btn btn-primary btn-sm" onclick="viewPurchaseBill('','${escapeHtml(batch.receiptRequestId)}')">View bill ↗</button>` : '<span class="badge">Not uploaded</span>')}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+    }
+
+    async function viewPurchaseBill(txnId, requestId = '') {
+      try {
+        const bill = await runApi('GET_PURCHASE_BILL', { txnId, requestId }, 'Opening purchase bill');
+        openModal(`<div class="modal-head"><div><h3>Purchase Bill</h3><p>${escapeHtml(bill.billRef || bill.name)}</p></div><button class="btn btn-ghost icon-btn" type="button" aria-label="Close modal" onclick="closeModal()">×</button></div><div style="padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface-alt);text-align:center"><img src="${escapeHtml(bill.dataUrl)}" alt="Purchase bill" style="display:block;max-width:100%;max-height:70vh;margin:auto;border-radius:10px"></div><div class="modal-actions"><button class="btn btn-primary" onclick="closeModal()">Close</button></div>`, true);
+      } catch (error) {
+        showToast('Could not open bill', error.message, 'error');
+      }
+    }
+
+    function reportAvailableTable(rows) {
+      if (!rows.length) return emptyState('▦', 'No inventory items', 'Available stock will appear here.');
+      return `<div class="table-shell" style="max-height:480px"><table class="data-table"><thead><tr><th>Item</th><th>Category</th><th>Purchased</th><th>Used</th><th>Available</th><th>Unit</th><th>Status</th></tr></thead><tbody>${rows.map(row => `<tr><td><strong>${escapeHtml(row.name)}</strong></td><td>${escapeHtml(row.category)}</td><td>${formatNumber(row.totalIn)}</td><td>${formatNumber(row.totalOut)}</td><td><strong>${formatNumber(row.currentBalance)}</strong></td><td>${escapeHtml(row.unit)}</td><td>${stockBadge(row)}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function renderUsers() {
+      return `
+        <div class="page-head"><div><h2>Users & Roles</h2><p>Add a worker once; the portal automatically shows the correct dashboard and controls for that role.</p></div></div>
+        <div class="grid workspace-grid">
+          <form class="card" onsubmit="submitNewUser(event)">
+            <div class="card-head"><div><h3>Add new portal user</h3><p>Only the owner can create users</p></div></div>
+            <div class="form-grid">
+              <div class="field full-span"><label>Full name</label><input id="newUserName" class="input" required placeholder="Worker's full name"></div>
+              <div class="field"><label>Assigned role</label><select id="newUserRole" class="select" required><option value="">Select role</option><option value="OWNER">Owner</option><option value="STOCK_MANAGER">Stock Manager</option><option value="STOCK_PURCHASER">Stock Purchaser</option></select></div>
+              <div class="field"><label>New 4-digit PIN</label><input id="newUserPin" class="input pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)"></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:18px" type="submit">＋ Create user dashboard</button>
+          </form>
+          <div class="card"><div class="card-head"><div><h3>Automatic access</h3><p>Controls generated from the selected role</p></div></div><ul class="info-list"><li><strong>Stock Manager:</strong>&nbsp; inventory, purchases and stock issue.</li><li><strong>Stock Purchaser:</strong>&nbsp; inventory, purchase cart and new-item creation.</li><li><strong>Owner:</strong>&nbsp; view stock, view usage, reports and user management.</li></ul></div>
+        </div>
+        <div class="card" style="margin-top:18px"><div class="card-head"><div><h3>Active users</h3><p>${app.data.users.length} active account(s)</p></div></div>${usersTable()}</div>`;
+    }
+
+    function renderPurchaseCart() {
+      if (!app.purchaseCart.length) return emptyState('🛒', 'Your purchase cart is empty', 'Add items from the catalogue.');
+      return `<div class="cart-lines">${app.purchaseCart.map((line, index) => `
+        <div class="cart-line"><div class="cart-line-head"><strong>${escapeHtml(line.name)}</strong><button class="btn btn-danger btn-sm" type="button" aria-label="Remove item" onclick="removeCartLine('purchase',${index})">×</button></div>
+          <div class="cart-line-grid"><label><span class="mini-label">Qty (${escapeHtml(line.unit)})</span><input class="mini-input" type="number" min="0.01" step="0.01" value="${line.qty}" onchange="updatePurchaseLine(${index},'qty',this.value)"></label><label><span class="mini-label">Total cost (₹)</span><input class="mini-input" type="number" min="0.01" step="0.01" value="${line.totalCost}" onchange="updatePurchaseLine(${index},'totalCost',this.value)"></label><span></span></div>
+          <div class="line-total"><span>Total cost</span><strong>${money(line.totalCost)}</strong></div>
+        </div>`).join('')}</div>`;
+    }
+
+    function renderIssueCart() {
+      if (!app.issueCart.length) return emptyState('↗', 'Your use-stock cart is empty', 'Add available stock from the catalogue.');
+      return `<div class="cart-lines">${app.issueCart.map((line, index) => `
+        <div class="cart-line"><div class="cart-line-head"><strong>${escapeHtml(line.name)}</strong><button class="btn btn-danger btn-sm" type="button" aria-label="Remove item" onclick="removeCartLine('issue',${index})">×</button></div>
+          <div class="cart-line-grid"><label><span class="mini-label">Qty (${escapeHtml(line.unit)})</span><input class="mini-input" type="number" min="0.01" max="${line.available}" step="0.01" value="${line.qty}" onchange="updateIssueLine(${index},this.value)"></label><span></span><span></span></div>
+          <div class="line-total"><span>Available</span><strong>${formatNumber(line.available)} ${escapeHtml(line.unit)}</strong></div>
+        </div>`).join('')}</div>`;
+    }
+
+    function quickAdd(itemId, type) {
+      const item = app.data.inventory.find(row => row.id === itemId);
+      if (!item) return;
+      const cart = type === 'purchase' ? app.purchaseCart : app.issueCart;
+      if (cart.some(line => line.itemId === itemId)) {
+        showToast('Already in cart', item.name + ' is already added.', 'error');
+        return;
+      }
+      if (type === 'purchase') cart.push({ itemId, name: item.name, unit: item.unit, qty: 1, totalCost: 0 });
+      else cart.push({ itemId, name: item.name, unit: item.unit, qty: 1, available: item.currentBalance });
+      scheduleDraftSave();
+      showToast('Added to cart', item.name + ' was added.', 'success');
+      if (app.currentView === 'inventory') navigate(type === 'purchase' ? 'purchase' : 'issue');
+      else {
+        refreshCartUi(type);
+        setCatalogSearch(app.catalogSearch);
+      }
+    }
+
+    function removeCartLine(type, index) {
+      (type === 'purchase' ? app.purchaseCart : app.issueCart).splice(index, 1);
+      scheduleDraftSave();
+      refreshCartUi(type);
+      setCatalogSearch(app.catalogSearch);
+    }
+
+    function updatePurchaseLine(index, field, value) {
+      app.purchaseCart[index][field] = Math.max(0, round2(value));
+      scheduleDraftSave();
+      refreshCartUi('purchase');
+    }
+
+    function updateIssueLine(index, value) {
+      const line = app.issueCart[index];
+      line.qty = Math.min(line.available, Math.max(0, round2(value)));
+      scheduleDraftSave();
+      refreshCartUi('issue');
+    }
+
+    function refreshCartUi(type) {
+      const purchase = type === 'purchase';
+      const cart = purchase ? app.purchaseCart : app.issueCart;
+      const prefix = purchase ? 'purchase' : 'issue';
+      const wrap = document.getElementById(prefix + 'CartWrap');
+      if (wrap) wrap.innerHTML = purchase ? renderPurchaseCart() : renderIssueCart();
+      const countText = document.getElementById(prefix + 'CartCountText');
+      if (countText) countText.textContent = cart.length + ' line item(s)';
+      const badge = document.getElementById(prefix + 'CartBadge');
+      if (badge) badge.textContent = (purchase ? '🛒 ' : '↗ ') + cart.length;
+      const button = document.getElementById(prefix + 'PreviewBtn');
+      if (button) button.disabled = !cart.length;
+      if (purchase) {
+        const count = document.getElementById('purchaseCartLineCount');
+        const total = document.getElementById('purchaseCartTotal');
+        if (count) count.textContent = cart.length;
+        if (total) total.textContent = money(purchaseCartTotal());
+      } else {
+        const total = document.getElementById('issueCartTotal');
+        if (total) total.textContent = formatNumber(cart.reduce((sum, line) => sum + toNumber(line.qty), 0));
+      }
+    }
+
+    function previewPurchase() {
+      captureOpenFormValues();
+      if (!app.purchaseCart.length) {
+        showToast('Cart is empty', 'Add at least one item before previewing.', 'error');
+        return;
+      }
+      const submitLabel = app.user.role === 'STOCK_PURCHASER'
+        ? 'Confirm and send for approval'
+        : 'Confirm and add to inventory';
+      openModal(`
+        <div class="modal-head"><div><h3>Preview purchase</h3><p>Review and edit every item before final confirmation.</p></div><button class="btn btn-ghost icon-btn" type="button" aria-label="Close modal" onclick="closeModal()">×</button></div>
+        <div class="table-shell"><table class="data-table"><thead><tr><th>Item</th><th>Quantity</th><th>Total cost</th><th>Remove</th></tr></thead><tbody>
+          ${app.purchaseCart.map((line, index) => `<tr>
+            <td><strong>${escapeHtml(line.name)}</strong><br><small>${escapeHtml(line.unit)}</small></td>
+            <td><input class="mini-input" type="number" min="0.01" step="0.01" value="${line.qty}" onchange="updatePurchasePreviewLine(${index},'qty',this.value)"></td>
+            <td><input class="mini-input" type="number" min="0.01" step="0.01" value="${line.totalCost}" onchange="updatePurchasePreviewLine(${index},'totalCost',this.value)"></td>
+            <td><button class="btn btn-danger btn-sm" type="button" aria-label="Remove item" onclick="removePurchasePreviewLine(${index})">×</button></td>
+          </tr>`).join('')}
+        </tbody></table></div>
+        <div class="cart-summary"><div class="summary-row"><span>Supplier</span><strong>${escapeHtml(app.purchaseForm.supplierName || 'Not entered')}</strong></div><div class="summary-row"><span>Bill reference</span><strong>${escapeHtml(app.purchaseForm.billRef || '-')}</strong></div><div class="summary-row total"><span>Purchase total</span><strong id="previewPurchaseTotal">${money(purchaseCartTotal())}</strong></div></div>
+        <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Back to edit</button><button class="btn btn-primary" onclick="checkoutPurchase()">${submitLabel}</button></div>
+      `, true);
+    }
+
+    function updatePurchasePreviewLine(index, field, value) {
+      if (!app.purchaseCart[index]) return;
+      app.purchaseCart[index][field] = Math.max(0, round2(value));
+      scheduleDraftSave();
+      const totalEl = document.getElementById('previewPurchaseTotal');
+      if (totalEl) totalEl.textContent = money(purchaseCartTotal());
+      refreshCartUi('purchase');
+    }
+
+    function removePurchasePreviewLine(index) {
+      app.purchaseCart.splice(index, 1);
+      scheduleDraftSave();
+      if (!app.purchaseCart.length) {
+        closeModal();
+        renderView();
+        return;
+      }
+      previewPurchase();
+    }
+
+    function previewUseStock() {
+      captureOpenFormValues();
+      if (!app.issueCart.length) {
+        showToast('Cart is empty', 'Select at least one available item before previewing.', 'error');
+        return;
+      }
+      openModal(`
+        <div class="modal-head"><div><h3>Preview used stock</h3><p>Review and edit quantities before final confirmation.</p></div><button class="btn btn-ghost icon-btn" type="button" aria-label="Close modal" onclick="closeModal()">×</button></div>
+        <div class="table-shell"><table class="data-table"><thead><tr><th>Item</th><th>Quantity used</th><th>Available</th><th>Remove</th></tr></thead><tbody>
+          ${app.issueCart.map((line, index) => `<tr>
+            <td><strong>${escapeHtml(line.name)}</strong><br><small>${escapeHtml(line.unit)}</small></td>
+            <td><input class="mini-input" type="number" min="0.01" max="${line.available}" step="0.01" value="${line.qty}" onchange="updateUsePreviewLine(${index},this.value)"></td>
+            <td>${formatNumber(line.available)} ${escapeHtml(line.unit)}</td>
+            <td><button class="btn btn-danger btn-sm" type="button" aria-label="Remove item" onclick="removeUsePreviewLine(${index})">×</button></td>
+          </tr>`).join('')}
+        </tbody></table></div>
+        <div class="cart-summary"><div class="summary-row"><span>Purpose</span><strong>${escapeHtml(app.issueForm.purpose || 'Not selected')}</strong></div><div class="summary-row"><span>Members</span><strong>${formatNumber(app.issueForm.memberCount)}</strong></div><div class="summary-row total"><span>Total quantity</span><strong id="previewUseTotal">${formatNumber(app.issueCart.reduce((sum, line) => sum + toNumber(line.qty), 0))}</strong></div></div>
+        <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Back to edit</button><button class="btn btn-primary" onclick="checkoutIssue()">Confirm used stock</button></div>
+      `, true);
+    }
+
+    function updateUsePreviewLine(index, value) {
+      const line = app.issueCart[index];
+      if (!line) return;
+      line.qty = Math.min(toNumber(line.available), Math.max(0, round2(value)));
+      scheduleDraftSave();
+      const totalEl = document.getElementById('previewUseTotal');
+      if (totalEl) totalEl.textContent = formatNumber(app.issueCart.reduce((sum, row) => sum + toNumber(row.qty), 0));
+      refreshCartUi('issue');
+    }
+
+    function removeUsePreviewLine(index) {
+      app.issueCart.splice(index, 1);
+      scheduleDraftSave();
+      if (!app.issueCart.length) {
+        closeModal();
+        renderView();
+        return;
+      }
+      previewUseStock();
+    }
+
+    async function checkoutPurchase() {
+      captureOpenFormValues();
+      if (!app.purchaseCart.length) return;
+      if (!app.purchaseForm.supplierName.trim()) {
+        showToast('Supplier required', 'Enter the supplier name before checkout.', 'error');
+        document.getElementById('supplierName')?.focus();
+        return;
+      }
+      const badLine = app.purchaseCart.find(line => !(toNumber(line.qty) > 0) || !(toNumber(line.totalCost) > 0));
+      if (badLine) { showToast('Check cart', 'Enter valid quantity and total cost for ' + badLine.name + '.', 'error'); return; }
+      try {
+        const result = await runApi('PURCHASE_CART', {
+          items: app.purchaseCart.map(line => ({ itemId: line.itemId, qty: round2(line.qty), totalCost: round2(line.totalCost) })),
+          supplierName: app.purchaseForm.supplierName.trim(),
+          billRef: app.purchaseForm.billRef.trim(),
+          receipt: app.purchaseForm.receipt,
+          returnDashboard: true
+        }, 'Adding purchase batch');
+        app.purchaseCart = [];
+        app.purchaseForm = { supplierName: '', billRef: '', receipt: null, receiptMeta: '' };
+        closeModal();
+        app.lastDraftSignature = '';
+        applyMutationDashboard(result);
+        if (result.pendingApproval) {
+          showToast('Request sent', result.message + ' Request: ' + result.requestId + ' · ' + result.timestamp, 'success');
+        } else {
+          showToast('Purchase completed', result.message + ' Batch: ' + result.batchId + ' · ' + result.timestamp, 'success');
+        }
+      } catch (error) { showToast('Purchase failed', error.message, 'error'); }
+    }
+
+    async function checkoutIssue() {
+      captureOpenFormValues();
+      if (!app.issueCart.length) return;
+      if (!app.issueForm.purpose.trim()) { showToast('Purpose required', 'Select Breakfast, Lunch, Dinner, or Other.', 'error'); return; }
+      if (!(toNumber(app.issueForm.memberCount) > 0)) { showToast('Members required', 'Enter the number of members.', 'error'); return; }
+      const badLine = app.issueCart.find(line => !(toNumber(line.qty) > 0) || toNumber(line.qty) > toNumber(line.available));
+      if (badLine) { showToast('Check cart', 'Enter a valid available quantity for ' + badLine.name + '.', 'error'); return; }
+      try {
+        const result = await runApi('ISSUE_CART', {
+          items: app.issueCart.map(line => ({ itemId: line.itemId, qty: round2(line.qty) })),
+          purpose: app.issueForm.purpose.trim(), memberCount: Math.round(toNumber(app.issueForm.memberCount)),
+          returnDashboard: true
+        }, 'Recording stock issue');
+        app.issueCart = [];
+        app.issueForm = { purpose: '', memberCount: '' };
+        closeModal();
+        app.lastDraftSignature = '';
+        applyMutationDashboard(result);
+        showToast('Used stock recorded', result.message + ' Batch: ' + result.batchId + ' · ' + result.timestamp, 'success');
+      } catch (error) { showToast('Use-stock entry failed', error.message, 'error'); }
+    }
+
+    async function handleReceiptFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { showToast('Invalid file', 'Please choose an image of the bill.', 'error'); return; }
+      setSpinner(true, 'Compressing bill photo', 'Optimizing the image below 20 KB…');
+      try {
+        const receipt = await compressImage(file, 19 * 1024);
+        app.purchaseForm.receipt = receipt;
+        app.purchaseForm.receiptMeta = file.name + ' · ' + (receipt.bytes / 1024).toFixed(1) + ' KB';
+        scheduleDraftSave();
+        const metaEl = document.getElementById('receiptMetaLabel');
+        const statusEl = document.getElementById('receiptStatusLabel');
+        if (metaEl && statusEl) {
+          metaEl.textContent = app.purchaseForm.receiptMeta;
+          statusEl.textContent = 'Ready for Google Drive';
+          statusEl.className = 'receipt-ready';
+        }
+        showToast('Bill photo ready', 'Compressed to ' + (receipt.bytes / 1024).toFixed(1) + ' KB.', 'success');
+      } catch (error) {
+        app.purchaseForm.receipt = null;
+        app.purchaseForm.receiptMeta = '';
+        const metaEl = document.getElementById('receiptMetaLabel');
+        const statusEl = document.getElementById('receiptStatusLabel');
+        if (metaEl && statusEl) {
+          metaEl.textContent = 'Choose or capture the bill photo';
+          statusEl.textContent = 'JPG or PNG';
+          statusEl.className = '';
+        }
+        showToast('Compression failed', error.message, 'error');
+      } finally { setSpinner(false); }
+    }
+
+    function compressImage(file, maxBytes) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('The image could not be read.'));
+        reader.onload = () => {
+          const image = new Image();
+          image.onerror = () => reject(new Error('The selected bill image is invalid.'));
+          image.onload = () => {
+            let width = image.naturalWidth;
+            let height = image.naturalHeight;
+            const maxDimension = 820;
+            if (Math.max(width, height) > maxDimension) {
+              const ratio = maxDimension / Math.max(width, height);
+              width = Math.max(1, Math.round(width * ratio));
+              height = Math.max(1, Math.round(height * ratio));
+            }
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d', { alpha: false });
+            let quality = .7;
+            let attempts = 0;
+            let dataUrl = '';
+            let bytes = Infinity;
+            while (attempts < 18) {
+              canvas.width = width; canvas.height = height;
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(image, 0, 0, width, height);
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+              bytes = dataUrlBytes(dataUrl);
+              if (bytes <= maxBytes) break;
+              if (quality > .24) quality -= .09;
+              else { width = Math.max(220, Math.round(width * .82)); height = Math.max(220, Math.round(height * .82)); quality = .56; }
+              attempts++;
+            }
+            if (bytes > maxBytes) return reject(new Error('This photo could not be reduced below 20 KB. Try cropping the bill and upload again.'));
+            resolve({ dataUrl, bytes, fileName: file.name, mimeType: 'image/jpeg' });
+          };
+          image.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function dataUrlBytes(dataUrl) {
+      const base64 = dataUrl.split(',')[1] || '';
+      return Math.ceil(base64.length * 3 / 4);
+    }
+
+    function openAddItemModal() {
+      openModal(`<div class="modal-head"><div><h3>Add new inventory item</h3><p>This control belongs inside All Inventory Items.</p></div><button class="btn btn-ghost icon-btn" type="button" aria-label="Close modal" onclick="closeModal()">×</button></div>
+        <form onsubmit="submitNewItem(event)"><div class="form-grid">
+          <div class="field full-span"><label>Item name</label><input id="itemName" class="input" required placeholder="Example: Sugar"></div>
+          <div class="field"><label>Category</label><select id="itemCategory" class="select" required><option value="">Select category</option><option value="Grains">Grains</option><option value="Pulses">Pulses</option><option value="Dairy">Dairy</option><option value="Vegetables">Vegetables</option><option value="Fruits">Fruits</option><option value="Spices">Spices</option><option value="Oils & Essentials">Oils & Essentials</option><option value="Beverages">Beverages</option><option value="Cleaning Supplies">Cleaning Supplies</option><option value="Other">Other</option></select></div>
+          <div class="field"><label>Unit</label><select id="itemUnit" class="select" required><option value="kg">kg</option><option value="litre">litre</option><option value="packet">packet</option><option value="piece">piece</option><option value="box">box</option></select></div>
+          <div class="field full-span"><label>Minimum stock level</label><input id="itemMin" class="input" type="number" min="0" step="0.01" required value="0"></div>
+        </div><div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" type="submit">Add item</button></div></form>`);
+    }
+
+    async function submitNewItem(event) {
+      event.preventDefault();
+      try {
+        const result = await runApi('ADD_NEW_ITEM', {
+          name: document.getElementById('itemName').value,
+          category: document.getElementById('itemCategory').value,
+          unit: document.getElementById('itemUnit').value,
+          min: document.getElementById('itemMin').value,
+          returnDashboard: true
+        }, 'Adding inventory item');
+        closeModal();
+        applyMutationDashboard(result);
+        showToast('Item added', result.message, 'success');
+      } catch (error) { showToast('Could not add item', error.message, 'error'); }
+    }
+
+    async function submitNewUser(event) {
+      event.preventDefault();
+      const pin = document.getElementById('newUserPin').value;
+      if (!/^\d{4}$/.test(pin)) { showToast('Invalid PIN', 'Enter exactly 4 digits.', 'error'); return; }
+      try {
+        const result = await runApi('ADD_USER', {
+          name: document.getElementById('newUserName').value,
+          role: document.getElementById('newUserRole').value,
+          pin,
+          returnDashboard: true
+        }, 'Creating role dashboard');
+        event.target.reset();
+        applyMutationDashboard(result);
+        showToast('User created', result.message, 'success');
+      } catch (error) { showToast('Could not create user', error.message, 'error'); }
+    }
+
+    function openEditPinModal(userId) {
+      const user = app.data.users.find(row => row.id === userId);
+      if (!user) return;
+      openModal(`<div class="modal-head"><div><h3>Edit user PIN</h3><p>${escapeHtml(user.name)} · ${escapeHtml(user.roleLabel)}</p></div><button class="btn btn-ghost icon-btn" type="button" aria-label="Close modal" onclick="closeModal()">×</button></div><form onsubmit="submitPinUpdate(event,'${escapeHtml(user.id)}')"><div class="field"><label>New 4-digit PIN</label><input id="editUserPin" class="input pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)"></div><div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" type="submit">Save new PIN</button></div></form>`);
+    }
+
+    async function submitPinUpdate(event, userId) {
+      event.preventDefault();
+      const pin = document.getElementById('editUserPin').value;
+      if (!/^\d{4}$/.test(pin)) {
+        showToast('Invalid PIN', 'Enter exactly 4 digits.', 'error');
+        return;
+      }
+      try {
+        const result = await runApi('UPDATE_USER_PIN', { userId, pin }, 'Updating PIN');
+        closeModal();
+        showToast('PIN updated', result.message, 'success');
+      } catch (error) {
+        showToast('PIN update failed', error.message, 'error');
+      }
+    }
+
+    async function generatePdfReport() {
+      try {
+        const result = await runApi('GENERATE_PDF_REPORT', {}, 'Building complete PDF');
+        const reportHref = safeUrl(result.url);
+        openModal(`<div class="modal-head"><div><h3>PDF report is ready</h3><p>${escapeHtml(result.timestamp)}</p></div><button class="btn btn-ghost icon-btn" type="button" aria-label="Close modal" onclick="closeModal()">×</button></div><div style="padding:18px;border-radius:14px;background:var(--surface-tint);border:1px solid var(--line)"><strong>${escapeHtml(result.name)}</strong><p style="color:var(--muted);font-size:12px;line-height:1.55">The report contains current stock, all purchase entries, all used stock entries, worker roles and signature columns.</p></div><div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Close</button>${reportHref ? `<a class="btn btn-primary" style="text-decoration:none" href="${escapeHtml(reportHref)}" target="_blank" rel="noopener noreferrer">Open PDF report ↗</a>` : ''}</div>`);
+        showToast('Report generated', result.message, 'success');
+      } catch (error) { showToast('Report failed', error.message, 'error'); }
+    }
+
+    function repairCosts() {
+      openConfirmModal(
+        'Repair missing purchase totals',
+        'Fill in missing or zero stored purchase totals as Quantity × Unit Cost?',
+        'Run repair',
+        'btn-primary',
+        async () => {
+          try {
+            const result = await runApi('REPAIR_COSTS', { returnDashboard: true }, 'Repairing purchase totals');
+            applyMutationDashboard(result);
+            showToast('Cost repair complete', result.message, 'success');
+          } catch (error) {
+            showToast('Repair failed', error.message, 'error');
+          }
+        }
+      );
+    }
+
+    function activityUsageTable(rows) {
+      if (!rows.length) return emptyState('↗', 'No used stock entries', 'Issued stock batches will appear here.');
+      return `<div class="table-shell" style="max-height:430px"><table class="data-table"><thead><tr><th>Timestamp</th><th>Batch</th><th>Item</th><th>Qty</th><th>Purpose</th><th>Members</th><th>Entered by</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escapeHtml(row.timestamp)}</td><td>${escapeHtml(row.batchId)}</td><td>${escapeHtml(row.itemName)}</td><td>${formatNumber(row.qty)}</td><td>${escapeHtml(row.purpose)}</td><td>${formatNumber(row.memberCount)}</td><td>${escapeHtml(row.enteredBy)}<br><span class="badge role">${escapeHtml(roleLabel(row.enteredByRole))}</span></td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function usersTable() {
+      if (!app.data.users.length) return emptyState('♙', 'No active users', 'Create the first worker account.');
+      return `<div class="table-shell"><table class="data-table"><thead><tr><th>User</th><th>ID</th><th>Role</th><th>Dashboard controls</th><th>Status</th><th>Edit</th></tr></thead><tbody>${app.data.users.map(user => `<tr><td><div class="item-name"><span class="item-avatar">${escapeHtml(initials(user.name))}</span><strong>${escapeHtml(user.name)}</strong></div></td><td>${escapeHtml(user.id)}</td><td><span class="badge role">${escapeHtml(user.roleLabel)}</span></td><td>${escapeHtml((rolePermissions(user.role) || []).map(key => NAV_ITEMS[key]?.label || key).join(', '))}</td><td><span class="badge ok">● Active</span></td><td><button class="btn btn-secondary btn-sm" onclick="openEditPinModal('${escapeHtml(user.id)}')">Edit PIN</button></td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function rolePermissions(role) {
+      const map = {
+        OWNER: ['overview','inventory','usage','reports','users'],
+        STOCK_MANAGER: ['overview','inventory','purchase','issue','approvals'],
+        STOCK_PURCHASER: ['overview','inventory','purchase']
+      };
+      return map[role] || ['overview'];
+    }
+
+    function filteredInventory() {
+      const query = app.inventorySearch.trim().toLowerCase();
+      return app.data.inventory.filter(item => {
+        const filterOk = app.inventoryFilter === 'all' || (app.inventoryFilter === 'low' && item.isLowStock) || (app.inventoryFilter === 'out' && item.isOutOfStock);
+        const queryOk = !query || [item.id, item.name, item.category, item.unit].join(' ').toLowerCase().includes(query);
+        return filterOk && queryOk;
+      });
+    }
+
+    function catalogItems() {
+      const query = app.catalogSearch.trim().toLowerCase();
+      return app.data.inventory.filter(item => !query || [item.id,item.name,item.category].join(' ').toLowerCase().includes(query));
+    }
+
+    function setInventoryFilter(filter) {
+      app.inventoryFilter = filter;
+      renderView();
+    }
+
+    function setInventorySearch(value) {
+      app.inventorySearch = value;
+      const wrap = document.getElementById('inventoryTableWrap');
+      if (wrap) wrap.innerHTML = inventoryTable(filteredInventory(), app.user.permissions.includes('purchase'), app.user.permissions.includes('issue'));
+    }
+
+    function setCatalogSearch(value) {
+      app.catalogSearch = value;
+      const wrap = document.getElementById('catalogWrap');
+      if (!wrap) return;
+      const items = catalogItems().filter(item => app.currentView !== 'issue' || item.currentBalance > 0);
+      wrap.innerHTML = app.currentView === 'issue' ? issueItemTable(items) : purchaseItemTable(items);
+    }
+
+    function segmentButton(key, label, count) {
+      return `<button class="segment ${app.inventoryFilter === key ? 'active' : ''}" onclick="setInventoryFilter('${key}')">${label} (${count})</button>`;
+    }
+
+    function stockBadge(item) {
+      if (item.isOutOfStock) return '<span class="badge out">● Out</span>';
+      if (item.isLowStock) return '<span class="badge low">● Low</span>';
+      return '<span class="badge ok">● Healthy</span>';
+    }
+
+    function kpiCard(icon, label, value, format, meta, tint, delay) {
+      const formatted = format === 'money' ? money(value) : formatNumber(value);
+      return `<article class="kpi-card" style="--tint:${tint};--glow:${tint};animation-delay:${delay * 65}ms"><div class="kpi-icon">${icon}</div><div class="kpi-label">${escapeHtml(label)}</div><div class="kpi-value" data-target="${toNumber(value)}" data-format="${format}">${escapeHtml(formatted)}</div><div class="kpi-meta">${escapeHtml(meta)}</div></article>`;
+    }
+
+    function overviewMessage() {
+      if (app.user.role === 'OWNER') return 'View available stock and used stock, manage users, and generate the three-table report.';
+      if (app.user.role === 'STOCK_MANAGER') return 'Maintain inventory, purchase stock and record stock issued from the store room.';
+      if (app.user.role === 'STOCK_PURCHASER') return 'Purchase stock with the multi-item cart and monitor inventory requirements.';
+      return 'View inventory and record stock issued for hostel use.';
+    }
+
+    /* Animated KPI Counters */
+    function animateKpis() {
+      const nodes = document.querySelectorAll('.kpi-value[data-target]');
+      if (!nodes.length || prefersReducedMotion()) return;
+      const duration = 680;
+      const start = performance.now();
+      const targets = Array.from(nodes).map(el => ({
+        el,
+        target: toNumber(el.dataset.target),
+        format: el.dataset.format
+      }));
+      function step(now) {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        targets.forEach(item => {
+          const current = item.target * eased;
+          item.el.textContent = item.format === 'money'
+            ? money(current)
+            : formatNumber(progress >= 1 ? item.target : current);
+        });
+        if (progress < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    /* Motion Graphs + Interactive Hover/Tap Tooltips */
+    function cancelChartFrames() {
+      Object.keys(app.chartFrames).forEach(key => {
+        if (app.chartFrames[key]) cancelAnimationFrame(app.chartFrames[key]);
+      });
+      app.chartFrames = {};
+    }
+
+    function drawCurrentCharts(animate = true) {
+      if (app.currentView !== 'overview' || !app.data) return;
+      const shouldAnimate = animate && !prefersReducedMotion();
+
+      const dailySpend = document.getElementById('dailySpendChart');
+      const stockCategory = document.getElementById('stockCategoryChart');
+      const secondaryChart = document.getElementById('secondaryChart');
+      const dailyUsage = document.getElementById('dailyUsageChart');
+
+      bindChartTooltip(dailySpend);
+      bindChartTooltip(stockCategory);
+      bindChartTooltip(secondaryChart);
+      bindChartTooltip(dailyUsage);
+
+      runChartAnimation('dailySpendChart', progress => {
+        drawLineChart(dailySpend, app.data.analytics.dailySpend, true, progress, -1);
+      }, shouldAnimate ? 800 : 0);
+
+      runChartAnimation('stockCategoryChart', progress => {
+        drawBarChart(stockCategory, app.data.analytics.stockByCategory, false, progress, -1);
+      }, shouldAnimate ? 760 : 0);
+
+      const secondary = app.user.role === 'OWNER' ? app.data.analytics.roleSpend : app.data.analytics.categorySpend;
+      runChartAnimation('secondaryChart', progress => {
+        drawDoughnutChart(secondaryChart, secondary, true, progress, -1);
+      }, shouldAnimate ? 840 : 0);
+
+      if (app.user.role === 'OWNER') {
+        runChartAnimation('dailyUsageChart', progress => {
+          drawLineChart(dailyUsage, app.data.analytics.dailyUsage || [], false, progress, -1);
+        }, shouldAnimate ? 880 : 0);
+      }
+    }
+
+    function runChartAnimation(id, renderFn, duration) {
+      if (app.chartFrames[id]) cancelAnimationFrame(app.chartFrames[id]);
+      if (!duration) { renderFn(1); return; }
+      const start = performance.now();
+      function frame(now) {
+        const raw = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - raw, 3);
+        renderFn(eased);
+        if (raw < 1) app.chartFrames[id] = requestAnimationFrame(frame);
+        else app.chartFrames[id] = null;
+      }
+      app.chartFrames[id] = requestAnimationFrame(frame);
+    }
+
+    function prepareCanvas(canvas) {
+      if (!canvas) return null;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const ratio = window.innerWidth <= 680 ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * ratio);
+      canvas.height = Math.round(rect.height * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function drawLineChart(canvas, series, currency, progress = 1, activeIndex = -1) {
+      const p = prepareCanvas(canvas); if (!p) return;
+      const c = chartColors();
+      const { ctx, width, height } = p;
+      const pad = { l: 46, r: 18, t: 24, b: 34 };
+      ctx.clearRect(0, 0, width, height);
+      if (!series || !series.length) {
+        app.chartMeta[canvas.id] = null;
+        drawNoData(ctx, width, height, c.text);
+        return;
+      }
+
+      const values = series.map(v => toNumber(v.value));
+      const maxVal = Math.max(...values, 1);
+      const max = maxVal * 1.18;
+      const plotW = width - pad.l - pad.r;
+      const plotH = height - pad.t - pad.b;
+
+      ctx.strokeStyle = c.grid;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = c.text;
+      ctx.font = '10px system-ui';
+      for (let i = 0; i < 4; i++) {
+        const y = pad.t + plotH * i / 3;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(width - pad.r, y);
+        ctx.stroke();
+        const val = max * (1 - i / 3);
+        ctx.fillText(currency ? compactMoney(val) : formatNumber(val), 2, y + 3);
+      }
+
+      const xStep = plotW / Math.max(series.length - 1, 1);
+      const yPos = v => pad.t + plotH * (1 - v / max);
+      const points = series.map((v, i) => ({
+        x: pad.l + i * xStep,
+        y: yPos(values[i] * (0.25 + 0.75 * progress)),
+        finalY: yPos(values[i]),
+        label: v.label,
+        value: values[i],
+        color: c.primary
+      }));
+
+      if (progress >= 1) {
+        app.chartMeta[canvas.id] = {
+          type: 'line',
+          series,
+          currency,
+          points,
+          pad,
+          width,
+          height
+        };
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.l - 6, 0, (plotW + 12) * progress, height);
+      ctx.clip();
+
+      const gradient = ctx.createLinearGradient(0, pad.t, 0, height - pad.b);
+      gradient.addColorStop(0, hexToRgba(c.light, 0.28 * progress));
+      gradient.addColorStop(1, hexToRgba(c.light, 0));
+
+      ctx.beginPath();
+      points.forEach((pt, i) => {
+        i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y);
+      });
+      ctx.lineTo(points[points.length - 1].x, height - pad.b);
+      ctx.lineTo(points[0].x, height - pad.b);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      ctx.beginPath();
+      points.forEach((pt, i) => {
+        i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y);
+      });
+      ctx.strokeStyle = c.primary;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Active guide line when hovered/tapped
+      if (activeIndex >= 0 && points[activeIndex]) {
+        const active = points[activeIndex];
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = hexToRgba(c.primary, 0.55);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(active.x, pad.t);
+        ctx.lineTo(active.x, height - pad.b);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      points.forEach((pt, i) => {
+        const isActive = i === activeIndex;
+        if (isActive) {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+          ctx.fillStyle = hexToRgba(c.light, 0.22);
+          ctx.fill();
+        }
+        const r = isActive ? 6 : 4 * Math.min(1, progress * 1.4);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = isActive ? c.primary : c.surface;
+        ctx.fill();
+        ctx.strokeStyle = isActive ? '#ffffff' : c.primary;
+        ctx.lineWidth = isActive ? 2.5 : 2.2;
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      ctx.fillStyle = c.text;
+      ctx.font = '10px system-ui';
+      ctx.textAlign = 'center';
+      points.forEach((pt, i) => {
+        ctx.fillStyle = i === activeIndex ? c.primary : c.text;
+        ctx.font = i === activeIndex ? 'bold 10px system-ui' : '10px system-ui';
+        ctx.fillText(pt.label, pt.x, height - 12);
+      });
+      ctx.textAlign = 'left';
+
+      if (progress > 0.75 && maxVal > 0 && activeIndex === -1) {
+        const peakIdx = values.indexOf(maxVal);
+        const pk = points[peakIdx];
+        const label = currency ? compactMoney(maxVal) : formatNumber(maxVal);
+        ctx.globalAlpha = Math.min(1, (progress - 0.75) * 4);
+        ctx.font = 'bold 10px system-ui';
+        const tw = ctx.measureText(label).width + 10;
+        const bx = Math.min(width - tw - 4, Math.max(pad.l, pk.x - tw / 2));
+        const by = Math.max(2, pk.finalY - 24);
+        roundRect(ctx, bx, by, tw, 17, 6);
+        ctx.fillStyle = c.primary;
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, bx + tw / 2, by + 12);
+        ctx.textAlign = 'left';
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function drawBarChart(canvas, series, currency, progress = 1, activeIndex = -1) {
+      const p = prepareCanvas(canvas); if (!p) return;
+      const c = chartColors();
+      const { ctx, width, height } = p;
+      ctx.clearRect(0, 0, width, height);
+      if (!series || !series.length) {
+        app.chartMeta[canvas.id] = null;
+        drawNoData(ctx, width, height, c.text);
+        return;
+      }
+
+      const pad = { l: 12, r: 12, t: 24, b: 44 };
+      const max = Math.max(...series.map(v => toNumber(v.value)), 1);
+      const count = series.length;
+      const gap = Math.max(6, Math.min(12, width / (count * 5)));
+      const barW = Math.max(12, (width - pad.l - pad.r - gap * (count - 1)) / count);
+      const baseH = height - pad.t - pad.b;
+      const bars = [];
+
+      series.forEach((v, i) => {
+        const localProgress = Math.max(0, Math.min(1, (progress * 1.25) - (i / Math.max(count, 1)) * 0.25));
+        const val = toNumber(v.value);
+        const h = baseH * (val / max) * localProgress;
+        const x = pad.l + i * (barW + gap);
+        const y = height - pad.b - h;
+        const isActive = i === activeIndex;
+
+        if (isActive) {
+          roundRect(ctx, x - 3, pad.t, barW + 6, baseH, 8);
+          ctx.fillStyle = hexToRgba(c.light, 0.09);
+          ctx.fill();
+        }
+
+        const grad = ctx.createLinearGradient(0, y, 0, height - pad.b);
+        grad.addColorStop(0, isActive ? c.accent : c.light);
+        grad.addColorStop(1, isActive ? hexToRgba(c.accent, 0.45) : hexToRgba(c.primary, 0.42));
+        roundRect(ctx, x, y, barW, Math.max(2, h), 7);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        if (localProgress > 0.35) {
+          ctx.globalAlpha = Math.min(1, (localProgress - 0.35) * 1.6);
+          ctx.fillStyle = isActive ? c.primary : c.ink;
+          ctx.font = 'bold 9.5px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(currency ? compactMoney(val) : formatNumber(val), x + barW / 2, Math.max(12, y - 6));
+          ctx.globalAlpha = 1;
+        }
+        ctx.fillStyle = isActive ? c.primary : c.text;
+        ctx.font = isActive ? 'bold 9.5px system-ui' : '9.5px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(v.label).slice(0, barW < 34 ? 7 : 12), x + barW / 2, height - 22);
+
+        bars.push({
+          x,
+          y,
+          w: barW,
+          h: Math.max(2, h),
+          top: pad.t,
+          bottom: height - pad.b,
+          label: v.label,
+          value: val,
+          color: c.light
+        });
+      });
+      ctx.textAlign = 'left';
+
+      if (progress >= 1) {
+        app.chartMeta[canvas.id] = {
+          type: 'bar',
+          series,
+          currency,
+          bars,
+          width,
+          height
+        };
+      }
+    }
+
+    function drawDoughnutChart(canvas, series, currency, progress = 1, activeIndex = -1) {
+      const p = prepareCanvas(canvas); if (!p) return;
+      const c = chartColors();
+      const { ctx, width, height } = p;
+      ctx.clearRect(0, 0, width, height);
+      if (!series || !series.length || !series.some(v => toNumber(v.value) > 0)) {
+        app.chartMeta[canvas.id] = null;
+        drawNoData(ctx, width, height, c.text);
+        return;
+      }
+
+      const stacked = width < 330;
+      const total = series.reduce((s, v) => s + toNumber(v.value), 0);
+      const cx = stacked ? width / 2 : Math.min(width * 0.36, 120);
+      const cy = stacked ? Math.min(92, height * 0.34) : height / 2;
+      const r = stacked ? Math.min(72, width * 0.25) : Math.min(82, height * 0.34);
+      const inner = r * 0.62;
+      const sweepMax = Math.PI * 2 * progress;
+      let start = -Math.PI / 2;
+      const slices = [];
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.arc(cx, cy, inner, 0, Math.PI * 2, true);
+      ctx.fillStyle = c.grid;
+      ctx.fill();
+
+      let drawn = 0;
+      series.forEach((v, i) => {
+        const val = toNumber(v.value);
+        const sliceAngle = total ? val / total * Math.PI * 2 : 0;
+        const clamped = Math.max(0, Math.min(sliceAngle, sweepMax - drawn));
+        const isActive = i === activeIndex;
+        const sliceColor = c.palette[i % c.palette.length];
+        if (clamped > 0.001) {
+          const outerR = isActive ? r + 6 : r;
+          ctx.beginPath();
+          ctx.arc(cx, cy, outerR, start, start + clamped);
+          ctx.arc(cx, cy, inner, start + clamped, start, true);
+          ctx.closePath();
+          ctx.fillStyle = sliceColor;
+          ctx.fill();
+        }
+        slices.push({
+          startAngle: start,
+          endAngle: start + sliceAngle,
+          midAngle: start + sliceAngle / 2,
+          label: v.label,
+          value: val,
+          percent: total ? (val / total * 100) : 0,
+          color: sliceColor
+        });
+        start += sliceAngle;
+        drawn += sliceAngle;
+      });
+
+      if (progress >= 1) {
+        app.chartMeta[canvas.id] = {
+          type: 'doughnut',
+          series,
+          currency,
+          slices,
+          cx,
+          cy,
+          inner,
+          outer: r + 8,
+          total,
+          width,
+          height
+        };
+      }
+
+      const activeSlice = activeIndex >= 0 ? slices[activeIndex] : null;
+      ctx.fillStyle = activeSlice ? activeSlice.color : c.ink;
+      ctx.font = '800 ' + (stacked ? '15px' : '17px') + ' system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        activeSlice
+          ? (currency ? compactMoney(activeSlice.value) : formatNumber(activeSlice.value))
+          : (currency ? compactMoney(total * progress) : formatNumber(total * progress)),
+        cx,
+        cy + 4
+      );
+      ctx.fillStyle = c.text;
+      ctx.font = '9px system-ui';
+      ctx.fillText(
+        activeSlice ? activeSlice.percent.toFixed(1) + '%' : 'TOTAL',
+        cx,
+        cy + 19
+      );
+      ctx.textAlign = 'left';
+
+      const shown = series.slice(0, 6);
+      if (stacked) {
+        const cols = 2;
+        const colW = width / cols;
+        const startY = cy + r + 24;
+        shown.forEach((v, i) => {
+          const lx = (i % cols) * colW + 8;
+          const ly = startY + Math.floor(i / cols) * 28;
+          ctx.fillStyle = c.palette[i % c.palette.length];
+          roundRect(ctx, lx, ly, 9, 9, 3);
+          ctx.fill();
+          ctx.fillStyle = i === activeIndex ? c.primary : c.ink;
+          ctx.font = (i === activeIndex ? 'bold ' : '') + '10px system-ui';
+          ctx.fillText(String(v.label).slice(0, 14), lx + 14, ly + 8);
+          ctx.fillStyle = c.text;
+          ctx.font = 'bold 9px system-ui';
+          ctx.fillText(currency ? compactMoney(v.value) : formatNumber(v.value), lx + 14, ly + 20);
+        });
+      } else {
+        const lx = Math.min(width * 0.59, 195);
+        shown.forEach((v, i) => {
+          const y = 32 + i * 32;
+          ctx.fillStyle = c.palette[i % c.palette.length];
+          roundRect(ctx, lx, y, 9, 9, 3);
+          ctx.fill();
+          ctx.fillStyle = i === activeIndex ? c.primary : c.ink;
+          ctx.font = (i === activeIndex ? 'bold ' : '') + '10px system-ui';
+          ctx.fillText(String(v.label).slice(0, 18), lx + 16, y + 8);
+          ctx.fillStyle = c.text;
+          ctx.font = 'bold 9px system-ui';
+          ctx.fillText(currency ? compactMoney(v.value) : formatNumber(v.value), lx + 16, y + 21);
+        });
+      }
+    }
+
+    function bindChartTooltip(canvas) {
+      if (!canvas || canvas.dataset.tooltipBound === '1') return;
+      canvas.dataset.tooltipBound = '1';
+
+      const handlePointer = (event) => {
+        const meta = app.chartMeta[canvas.id];
+        if (!meta) return;
+        const rect = canvas.getBoundingClientRect();
+        const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+        const clientY = event.touches ? event.touches[0].clientY : event.clientY;
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const hit = hitTestChart(meta, x, y);
+        if (!hit) {
+          if (app.activeTooltipKey && app.activeTooltipKey.startsWith(canvas.id + ':')) {
+            hideChartTooltip();
+          }
+          return;
+        }
+        const key = canvas.id + ':' + hit.index;
+        if (app.activeTooltipKey !== key) {
+          app.activeTooltipKey = key;
+          redrawSingleChart(canvas, meta, hit.index);
+        }
+        showChartTooltip(
+          hit.label,
+          meta.currency ? money(hit.value) : formatNumber(hit.value),
+          hit.sub || '',
+          hit.color,
+          rect.left + hit.anchorX,
+          rect.top + hit.anchorY
+        );
+      };
+
+      canvas.addEventListener('mousemove', handlePointer);
+      canvas.addEventListener('click', handlePointer);
+      canvas.addEventListener('touchstart', (event) => {
+        handlePointer(event);
+      }, { passive: true });
+      canvas.addEventListener('mouseleave', () => {
+        if (app.activeTooltipKey && app.activeTooltipKey.startsWith(canvas.id + ':')) {
+          hideChartTooltip();
+        }
+      });
+    }
+
+    function hitTestChart(meta, x, y) {
+      if (meta.type === 'line') {
+        let bestIdx = -1;
+        let bestDist = Infinity;
+        meta.points.forEach((pt, idx) => {
+          const dist = Math.abs(x - pt.x);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = idx;
+          }
+        });
+        if (bestIdx === -1 || bestDist > 42) return null;
+        const pt = meta.points[bestIdx];
+        return {
+          index: bestIdx,
+          label: pt.label,
+          value: pt.value,
+          sub: meta.currency ? 'Purchase spend' : 'Quantity issued',
+          color: pt.color,
+          anchorX: pt.x,
+          anchorY: pt.finalY
+        };
+      }
+      if (meta.type === 'bar') {
+        const hitIdx = meta.bars.findIndex(bar =>
+          x >= bar.x - 6 && x <= bar.x + bar.w + 6 && y >= bar.top && y <= bar.bottom + 18
+        );
+        if (hitIdx === -1) return null;
+        const bar = meta.bars[hitIdx];
+        return {
+          index: hitIdx,
+          label: bar.label,
+          value: bar.value,
+          sub: 'Available stock qty',
+          color: bar.color,
+          anchorX: bar.x + bar.w / 2,
+          anchorY: bar.y
+        };
+      }
+      if (meta.type === 'doughnut') {
+        const dx = x - meta.cx;
+        const dy = y - meta.cy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < meta.inner * 0.85 || dist > meta.outer + 8) return null;
+        let angle = Math.atan2(dy, dx);
+        if (angle < -Math.PI / 2) angle += Math.PI * 2;
+        const hitIdx = meta.slices.findIndex(s => angle >= s.startAngle && angle <= s.endAngle);
+        if (hitIdx === -1) return null;
+        const s = meta.slices[hitIdx];
+        const midR = (meta.inner + meta.outer) / 2;
+        return {
+          index: hitIdx,
+          label: s.label,
+          value: s.value,
+          sub: s.percent.toFixed(1) + '% of total',
+          color: s.color,
+          anchorX: meta.cx + Math.cos(s.midAngle) * midR,
+          anchorY: meta.cy + Math.sin(s.midAngle) * midR
+        };
+      }
+      return null;
+    }
+
+    function redrawSingleChart(canvas, meta, activeIndex) {
+      if (meta.type === 'line') drawLineChart(canvas, meta.series, meta.currency, 1, activeIndex);
+      else if (meta.type === 'bar') drawBarChart(canvas, meta.series, meta.currency, 1, activeIndex);
+      else if (meta.type === 'doughnut') drawDoughnutChart(canvas, meta.series, meta.currency, 1, activeIndex);
+    }
+
+    function showChartTooltip(label, valueText, subText, color, pageX, pageY) {
+      const tip = document.getElementById('chartTooltip');
+      if (!tip) return;
+      tip.innerHTML =
+        `<div class="chart-tooltip-label"><span class="chart-tooltip-swatch" style="background:${escapeHtml(color || '#38bdf8')}"></span><span>${escapeHtml(label)}</span></div>` +
+        `<div class="chart-tooltip-value">${escapeHtml(valueText)}</div>` +
+        (subText ? `<div class="chart-tooltip-sub">${escapeHtml(subText)}</div>` : '');
+      tip.classList.add('visible');
+      tip.setAttribute('aria-hidden', 'false');
+
+      const tipRect = tip.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let left = pageX - tipRect.width / 2;
+      let top = pageY - tipRect.height - 14;
+      if (left < 10) left = 10;
+      if (left + tipRect.width > vw - 10) left = vw - tipRect.width - 10;
+      if (top < 10) top = pageY + 18;
+      if (top + tipRect.height > vh - 10) top = vh - tipRect.height - 10;
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+
+    function hideChartTooltip() {
+      const tip = document.getElementById('chartTooltip');
+      if (tip) {
+        tip.classList.remove('visible');
+        tip.setAttribute('aria-hidden', 'true');
+      }
+      if (app.activeTooltipKey) {
+        const canvasId = app.activeTooltipKey.split(':')[0];
+        app.activeTooltipKey = '';
+        const canvas = document.getElementById(canvasId);
+        const meta = app.chartMeta[canvasId];
+        if (canvas && meta) redrawSingleChart(canvas, meta, -1);
+      }
+    }
+
+    function hexToRgba(color, alpha) {
+      if (!color) return 'rgba(2,132,199,' + alpha + ')';
+      if (color.startsWith('#')) {
+        const hex = color.slice(1);
+        const full = hex.length === 3 ? hex.split('').map(ch => ch + ch).join('') : hex;
+        const r = parseInt(full.slice(0, 2), 16);
+        const g = parseInt(full.slice(2, 4), 16);
+        const b = parseInt(full.slice(4, 6), 16);
+        if ([r, g, b].every(n => Number.isFinite(n))) return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+      }
+      return color;
+    }
+
+    function drawNoData(ctx, w, h, color) {
+      ctx.fillStyle = color || '#94a3b8';
+      ctx.font = '12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('No data available yet', w / 2, h / 2);
+      ctx.textAlign = 'left';
+    }
+    function roundRect(ctx, x, y, w, h, r) {
+      if (h < 0 || w < 0) return;
+      const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, rr);
+      else ctx.rect(x, y, w, h);
+    }
+
+    function startClock() {
+      clearInterval(app.clockTimer);
+      const zone = app.data?.today?.timeZone || 'Asia/Kolkata';
+      const formatters = {
+        time: new Intl.DateTimeFormat('en-IN', { timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        date: new Intl.DateTimeFormat('en-IN', { timeZone: zone, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }),
+        key: new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+      };
+      app.clockFormatters = formatters;
+      let lastMinute = -1;
+      const tick = () => {
+        const now = new Date();
+        const timeEl = document.getElementById('clockTime');
+        if (timeEl) timeEl.textContent = formatters.time.format(now);
+        const minute = Math.floor(now.getTime() / 60000);
+        if (minute === lastMinute) return;
+        lastMinute = minute;
+        const dateEl = document.getElementById('clockDate');
+        if (dateEl) dateEl.textContent = formatters.date.format(now);
+        const keyParts = formatters.key.formatToParts(now).reduce((out, part) => {
+          out[part.type] = part.value;
+          return out;
+        }, {});
+        const key = `${keyParts.year}-${keyParts.month}-${keyParts.day}`;
+        if (app.dayKey && key !== app.dayKey) {
+          app.dayKey = key;
+          refreshData();
+        }
+      };
+      tick();
+      app.clockTimer = setInterval(tick, 1000);
+    }
+
+    async function refreshData() {
+      try { captureOpenFormValues(); await loadDashboard(true); showToast('Dashboard refreshed', 'Latest Sheet data loaded.', 'success'); }
+      catch (error) { showToast('Refresh failed', error.message, 'error'); }
+    }
+
+    async function logout() {
+      clearTimeout(app.draftTimer);
+      hideChartTooltip();
+      cancelChartFrames();
+      try {
+        if (app.token) {
+          await persistDrafts(true, true);
+          await runApi('LOGOUT', {}, 'Signing out');
+        }
+      } catch (_) {}
+      clearInterval(app.clockTimer);
+      app.token = ''; app.user = null; app.data = null; app.currentView = 'overview';
+      app.purchaseCart = []; app.issueCart = []; app.draftLoadedUser = ''; app.lastDraftSignature = '';
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginPin').value = '';
+      toggleSidebar(false);
+    }
+
+    function captureOpenFormValues() {
+      const supplier = document.getElementById('supplierName'), bill = document.getElementById('billRef'), purpose = document.getElementById('issuePurpose'), members = document.getElementById('issueMemberCount');
+      if (supplier) app.purchaseForm.supplierName = supplier.value;
+      if (bill) app.purchaseForm.billRef = bill.value;
+      if (purpose) app.issueForm.purpose = purpose.value;
+      if (members) app.issueForm.memberCount = members.value;
+    }
+
+    function scheduleDraftSave() {
+      if (!app.token || !app.user) return;
+      clearTimeout(app.draftTimer);
+      app.draftTimer = setTimeout(() => persistDrafts(true), 1400);
+    }
+
+    function draftPayload() {
+      return {
+        purchaseCart: app.purchaseCart,
+        issueCart: app.issueCart,
+        purchaseForm: app.purchaseForm,
+        issueForm: app.issueForm
+      };
+    }
+
+    function draftSignature() {
+      return JSON.stringify(draftPayload());
+    }
+
+    async function persistDrafts(quiet = true, force = false) {
+      if (!app.token || !app.user || !['STOCK_MANAGER','STOCK_PURCHASER'].includes(app.user.role)) return;
+      captureOpenFormValues();
+      const payload = draftPayload();
+      const signature = JSON.stringify(payload);
+      if (!force && signature === app.lastDraftSignature) return;
+      try {
+        await runApi('SAVE_CART_DRAFT', payload, 'Saving cart', quiet);
+        app.lastDraftSignature = signature;
+      } catch (error) {
+        if (!quiet) showToast('Cart save failed', error.message, 'error');
+      }
+    }
+
+    function runApi(action, payload = {}, label = 'Loading', quiet = false) {
+      app.pendingRequests++;
+      const progress = document.getElementById('topProgress');
+      if (progress) progress.classList.add('active');
+      if (!quiet) setSpinner(true, label, 'Please wait a moment…');
+
+      const finish = () => {
+        app.pendingRequests = Math.max(0, app.pendingRequests - 1);
+        if (!quiet) setSpinner(false);
+        if (progress && app.pendingRequests === 0) progress.classList.remove('active');
+      };
+
+      return new Promise((resolve, reject) => {
+        const request = { ...payload };
+        if (app.token) request.authToken = app.token;
+        google.script.run
+          .withSuccessHandler(response => {
+            finish();
+            if (!response || !response.success) {
+              const error = new Error(response?.error || 'The server returned an invalid response.');
+              if (/session has expired/i.test(error.message)) forceLogin(error.message);
+              reject(error); return;
+            }
+            resolve(response.data);
+          })
+          .withFailureHandler(error => {
+            finish();
+            reject(new Error(error?.message || String(error)));
+          })
+          .apiCall(action, request);
+      });
+    }
+
+    function forceLogin(message) { showToast('Session expired', message, 'error'); setTimeout(logout, 900); }
+    function setSpinner(show, title, text) {
+      app.busy = Math.max(0, app.busy + (show ? 1 : -1));
+      const layer = document.getElementById('spinnerLayer');
+      if (!layer) return;
+      if (show) {
+        const titleEl = document.getElementById('spinnerTitle');
+        const textEl = document.getElementById('spinnerText');
+        if (titleEl) titleEl.textContent = title || 'Loading HMS';
+        if (textEl) textEl.textContent = text || 'Please wait…';
+        layer.classList.remove('hidden');
+      } else if (app.busy === 0) {
+        layer.classList.add('hidden');
+      }
+    }
+    function openModal(html, wide = false) {
+      const modal = document.getElementById('modalContent');
+      modal.innerHTML = html;
+      modal.classList.toggle('wide', wide);
+      document.getElementById('modalLayer').classList.remove('hidden');
+    }
+    function openConfirmModal(title, message, confirmLabel, btnClass, onConfirm) {
+      openModal(`
+        <div class="modal-head"><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(message)}</p></div><button class="btn btn-ghost icon-btn" type="button" aria-label="Close modal" onclick="closeModal()">×</button></div>
+        <div class="modal-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button><button type="button" id="confirmModalBtn" class="btn ${escapeHtml(btnClass || 'btn-primary')}">${escapeHtml(confirmLabel || 'Confirm')}</button></div>
+      `);
+      document.getElementById('confirmModalBtn').addEventListener('click', () => {
+        closeModal();
+        onConfirm();
+      });
+    }
+    function closeModal() { document.getElementById('modalLayer').classList.add('hidden'); document.getElementById('modalContent').innerHTML = ''; }
+    function handleModalBackdrop(event) { if (event.target.id === 'modalLayer') closeModal(); }
+    function toggleSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('open', open);
+      document.getElementById('sidebarScrim').classList.toggle('hidden', !open);
+    }
+
+    function showToast(title, message, type = 'success') {
+      const stack = document.getElementById('toastStack');
+      while (stack.children.length >= 4) stack.firstElementChild.remove();
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + type;
+      toast.title = 'Click to dismiss';
+      toast.innerHTML = `<div>${type === 'success' ? '✓' : '!'}</div><div><strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span></div>`;
+      toast.addEventListener('click', () => toast.remove());
+      stack.appendChild(toast);
+      setTimeout(() => toast.remove(), 5200);
+    }
+    function emptyState(icon, title, text) { return `<div class="empty"><div class="empty-icon">${icon}</div><strong>${escapeHtml(title)}</strong><div style="margin-top:5px;font-size:12px">${escapeHtml(text)}</div></div>`; }
+    function emptyCompact(icon, title) { return `<div class="empty" style="padding:22px"><div class="empty-icon" style="font-size:25px">${icon}</div>${escapeHtml(title)}</div>`; }
+    function firstName(name) { return String(name || 'User').trim().split(/\s+/)[0]; }
+    function initials(name) { return String(name || '?').trim().split(/\s+/).slice(0, 2).map(v => v[0] || '').join('').toUpperCase(); }
+    function roleLabel(role) { return ({ OWNER: 'Owner', STOCK_MANAGER: 'Stock Manager', STOCK_PURCHASER: 'Stock Purchaser', LEGACY_USER: 'Legacy Entry' })[role] || String(role || ''); }
+    function toNumber(value) { const n = Number(String(value ?? 0).replace(/,/g, '')); return Number.isFinite(n) ? n : 0; }
+    function round2(value) { return Math.round((toNumber(value) + Number.EPSILON) * 100) / 100; }
+    function formatNumber(value) { return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(toNumber(value)); }
+    function money(value) { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(toNumber(value)); }
+    function compactMoney(value) { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 }).format(toNumber(value)); }
+    function purchaseCartTotal() { return round2(app.purchaseCart.reduce((sum, line) => sum + toNumber(line.totalCost), 0)); }
+    function safeUrl(value) { const url = String(value ?? '').trim(); return /^https:\/\//i.test(url) ? url : ''; }
+    function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+    function debounce(fn, delay) { let timer; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), delay); }; }
+  </script>
+</body>
+</html>
