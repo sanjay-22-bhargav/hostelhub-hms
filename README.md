@@ -32,6 +32,8 @@ flowchart LR
 
 Google Apps Script, Google Sheets, HTML, CSS, and JavaScript.
 
-## About
+## Why HostelHub stands out
 
-I'm **Sanjay Bhargav**, and I enjoy building useful, dependable software. [Connect with me](https://script.google.com/macros/s/AKfycbxM1J0EDN_363XVxKH0xJdOs5WOUqKFh5DisJ4b6ECv2zqqyoeNGXzoc68Z0CWsGA/exec) about a job opportunity.
+- **One connected workflow** — from vendor purchase to inventory movement and consumption.
+- **Smarter stock decisions** — quickly identify low-stock items and take action.
+- **Clear accountability** — role-based access and audit trails keep every operation traceable.
